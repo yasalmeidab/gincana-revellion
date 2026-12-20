@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Início · Gincana Revellion</title>
+  <meta name="description" content="Acompanhe a pontuação da gincana de fim de ano da família Revellion.">
+  <meta name="theme-color" content="#2a2a2a">
+  <link rel="icon" href="img1revellion.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-pagina="inicio">
+  <header id="topo"></header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="hero__sobre">Gincana de fim de ano em família</p>
+      <h1 class="titulo-neon hero__titulo">Pontuação</h1>
+      <p class="hero__dia">DIA 31</p>
+      <p class="hero__texto">Acompanhe o ranking ao vivo, conheça os jogos e transfira pontos entre os participantes.</p>
+      <div class="hero__acoes">
+        <a class="btn btn--amarelo" href="ranking.html">Ver ranking</a>
+        <a class="btn" href="transferencias.html">Transferir pontos</a>
+      </div>
+    </section>
+
+    <section class="painel-numeros" id="numeros" aria-label="Números da gincana"></section>
+
+    <section class="bloco">
+      <header class="bloco__topo">
+        <h2 class="bloco__titulo">Ranking</h2>
+        <span class="bloco__nota" id="ranking-nota">Nomes protegidos até a revelação do pódio</span>
+      </header>
+      <div class="lista-censurada" id="ranking-publico"></div>
+      <p style="margin-top:16px"><a class="link-seta" href="ranking.html">Ver ranking completo →</a></p>
+    </section>
+
+    <section class="bloco" id="podio">
+      <header class="bloco__topo">
+        <h2 class="bloco__titulo">Divulgação do pódio</h2>
+        <span class="bloco__nota" id="podio-status">Aguardando liberação</span>
+      </header>
+
+      <div class="podio" id="podio-palco">
+        <div class="podio__lugar" data-lugar="2">
+          <span class="podio__medalha">2º</span>
+          <div class="podio__bloco">
+            <span class="podio__nome" data-nome-podio>???</span>
+            <span class="podio__pontos" data-pontos-podio>— pts</span>
+          </div>
+        </div>
+        <div class="podio__lugar" data-lugar="1">
+          <span class="podio__medalha">1º</span>
+          <div class="podio__bloco">
+            <span class="podio__nome" data-nome-podio>???</span>
+            <span class="podio__pontos" data-pontos-podio>— pts</span>
+          </div>
+        </div>
+        <div class="podio__lugar" data-lugar="3">
+          <span class="podio__medalha">3º</span>
+          <div class="podio__bloco">
+            <span class="podio__nome" data-nome-podio>???</span>
+            <span class="podio__pontos" data-pontos-podio>— pts</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="podio__controle">
+        <button class="btn btn--amarelo" id="btn-podio" type="button" disabled>Revelar pódio</button>
+        <p class="podio__dica" id="podio-dica">O administrador ainda não liberou a divulgação.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Gincana Revellion · Dia 31 · <a href="admin.html">Painel administrativo</a></p>
+  </footer>
+
+  <div class="faixa faixa--base"></div>
+
+  <script src="js/seguranca.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/jogos.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pagina-inicio.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transferências · Gincana Revellion</title>
+  <meta name="description" content="Transfira pontos entre participantes com taxa por categoria e liberação por palavra-chave.">
+  <meta name="theme-color" content="#2a2a2a">
+  <link rel="icon" href="img1revellion.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-pagina="transferencias">
+  <header id="topo"></header>
+
+  <main class="container">
+    <header class="cabecalho">
+      <h1 class="cabecalho__titulo titulo-neon">Transferências</h1>
+      <p class="cabecalho__texto">Qualquer participante pode transferir pontos para outro. A transferência é liberada na hora com a palavra-chave administrativa, sem fila de aprovação.</p>
+    </header>
+
+    <div class="grade-2">
+      <section class="bloco">
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Nova transferência</h2>
+        </header>
+
+        <form id="form-transferencia" novalidate>
+          <div class="campo">
+            <label class="campo__rotulo" for="remetente">Quem envia</label>
+            <select id="remetente" required></select>
+            <span class="campo__dica" id="saldo-remetente">Selecione o remetente para ver o saldo.</span>
+          </div>
+
+          <div class="campo">
+            <label class="campo__rotulo" for="destinatario">Quem recebe</label>
+            <select id="destinatario" required></select>
+          </div>
+
+          <div class="campo">
+            <label class="campo__rotulo" for="valor">Quantidade de pontos</label>
+            <input type="number" id="valor" min="1" step="1" value="10" required>
+          </div>
+
+          <div class="formulario__linha">
+            <div class="calculo" id="calculo">
+              <div class="calculo__linha"><span>Valor enviado</span><strong id="calc-enviado">—</strong></div>
+              <div class="calculo__linha"><span>Taxa</span><strong id="calc-taxa">—</strong></div>
+              <div class="calculo__linha"><span>Destinatário recebe</span><strong id="calc-liquido">—</strong></div>
+              <div class="calculo__linha calculo__total"><span>Retirado de circulação</span><strong id="calc-fora">—</strong></div>
+            </div>
+
+            <div class="campo">
+              <label class="campo__rotulo" for="senha">Palavra-chave administrativa</label>
+              <input type="password" id="senha" autocomplete="off" placeholder="Informe a palavra-chave do administrador" required>
+              <span class="campo__dica">Sem a palavra-chave correta a transferência não é realizada.</span>
+            </div>
+          </div>
+
+          <div style="margin-top:16px">
+            <button class="btn btn--bloco" type="submit" id="btn-solicitar">Transferir pontos</button>
+          </div>
+          <p class="campo__dica" style="margin-top:10px">
+            A transferência é processada imediatamente após a conferência da palavra-chave. O remetente perde o valor integral e o destinatário recebe o valor líquido.
+          </p>
+        </form>
+      </section>
+
+      <aside class="bloco">
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Como funciona</h2>
+        </header>
+        <ol class="jogo__regras" style="padding-left:20px">
+          <li>Escolha quem envia, quem recebe e a quantidade de pontos.</li>
+          <li>O sistema calcula a taxa e mostra o valor líquido.</li>
+          <li>O administrador, presente no momento, informa a palavra-chave.</li>
+          <li>Conferida a palavra-chave, a transferência é liberada na hora.</li>
+          <li>O remetente perde o valor integral e o destinatário recebe o valor líquido.</li>
+          <li>A taxa sai de circulação e não vai para outro participante.</li>
+        </ol>
+
+        <div class="tabela-rolavel" style="margin-top:16px">
+          <table class="tabela tabela--compacta">
+            <thead>
+              <tr><th scope="col">Remetente</th><th scope="col" class="num">Recebe</th><th scope="col" class="num">Retido</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Adulto</td><td class="num pontos">75%</td><td class="num">25%</td></tr>
+              <tr><td>Criança</td><td class="num pontos">80%</td><td class="num">20%</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="dica dica--aviso" style="margin-top:16px">
+          Os pontos retidos como taxa saem definitivamente de circulação: não vão para outro participante nem para o sistema.
+        </div>
+      </aside>
+    </div>
+
+    <section class="bloco">
+      <header class="bloco__topo">
+        <h2 class="bloco__titulo">Histórico de transferências</h2>
+        <span class="bloco__nota" id="nota-historico"></span>
+      </header>
+      <div class="tabela-rolavel">
+        <table class="tabela tabela--compacta">
+          <thead>
+            <tr>
+              <th scope="col">Quando</th>
+              <th scope="col">Remetente</th>
+              <th scope="col">Destinatário</th>
+              <th scope="col" class="num">Enviado</th>
+              <th scope="col" class="num">Taxa</th>
+              <th scope="col" class="num">Recebido</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-historico"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Gincana Revellion · Dia 31 · <a href="admin.html">Painel administrativo</a></p>
+  </footer>
+
+  <div class="faixa faixa--base"></div>
+
+  <script src="js/seguranca.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/jogos.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pagina-transferencias.js"></script>
+</body>
+</html>

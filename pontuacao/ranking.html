@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ranking · Gincana Revellion</title>
+  <meta name="description" content="Classificação geral da gincana por pontos individuais.">
+  <meta name="theme-color" content="#2a2a2a">
+  <link rel="icon" href="img1revellion.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-pagina="ranking">
+  <header id="topo"></header>
+
+  <main class="container">
+    <header class="cabecalho">
+      <h1 class="cabecalho__titulo titulo-neon">Ranking</h1>
+      <p class="cabecalho__texto">Classificação geral pelo total de pontos individuais. O vencedor é quem terminar com a maior pontuação.</p>
+    </header>
+
+    <div class="dica dica--aviso oculto" id="aviso-ranking" role="status"></div>
+
+    <section class="bloco">
+      <div class="tabela-rolavel">
+        <table class="tabela tabela--ranking">
+          <thead>
+            <tr>
+              <th scope="col">Jogador</th>
+              <th scope="col" class="num">Pontos</th>
+            </tr>
+          </thead>
+          <tbody id="ranking-corpo"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="bloco oculto" id="bloco-desempate">
+      <header class="bloco__topo">
+        <h2 class="bloco__titulo">Desempate</h2>
+        <span class="bloco__nota">Somente administrador</span>
+      </header>
+      <p class="bloco__nota" style="margin-bottom:16px">
+        Em caso de empate, o administrador decide a classificação e registra a justificativa.
+      </p>
+      <div class="lista-simples" id="lista-desempate"></div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Gincana Revellion · Dia 31 · <a href="admin.html">Painel administrativo</a></p>
+  </footer>
+
+  <div class="faixa faixa--base"></div>
+
+  <script src="js/seguranca.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/jogos.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pagina-ranking.js"></script>
+</body>
+</html>

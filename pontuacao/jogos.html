@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jogos · Gincana Revellion</title>
+  <meta name="description" content="Jogos da gincana e suas regras de pontuação.">
+  <meta name="theme-color" content="#2a2a2a">
+  <link rel="icon" href="img1revellion.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-pagina="jogos">
+  <header id="topo"></header>
+
+  <main class="container">
+    <header class="cabecalho">
+      <h1 class="cabecalho__titulo titulo-neon">Jogos</h1>
+      <p class="cabecalho__texto">Os pontos de participação são acumulativos: somam com colocação, acertos e apostas.</p>
+    </header>
+
+    <div class="dica" id="aviso-admin" style="margin-bottom:8px">
+      Os resultados são registrados pelo administrador no painel. Entre no painel para lançar pontos.
+    </div>
+
+    <section class="grade-jogos" id="grade-jogos" aria-label="Jogos da gincana"></section>
+
+    <section class="bloco oculto" id="bloco-lancamentos">
+      <header class="bloco__topo">
+        <h2 class="bloco__titulo">Últimos lançamentos</h2>
+        <span class="bloco__nota">Somente administrador</span>
+      </header>
+      <div class="tabela-rolavel">
+        <table class="tabela tabela--compacta">
+          <thead>
+            <tr>
+              <th scope="col">Quando</th>
+              <th scope="col">Jogo</th>
+              <th scope="col">Participante</th>
+              <th scope="col" class="num">Pontos</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-lancamentos"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Gincana Revellion · Dia 31 · <a href="admin.html">Painel administrativo</a></p>
+  </footer>
+
+  <div class="faixa faixa--base"></div>
+
+  <script src="js/seguranca.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/jogos.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/formularios-jogos.js"></script>
+  <script src="js/pagina-jogos.js"></script>
+</body>
+</html>

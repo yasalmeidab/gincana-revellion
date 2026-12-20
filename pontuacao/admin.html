@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel administrativo · Gincana Revellion</title>
+  <meta name="description" content="Painel administrativo da gincana: pontos, transferências, histórico e configurações.">
+  <meta name="theme-color" content="#2a2a2a">
+  <link rel="icon" href="img1revellion.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-pagina="admin">
+  <header id="topo"></header>
+
+  <main class="container">
+    <header class="cabecalho">
+      <h1 class="cabecalho__titulo titulo-neon">Painel</h1>
+      <p class="cabecalho__texto">Registro de resultados, correções com justificativa, transferências liberadas por palavra-chave, brincadeiras e configurações da gincana.</p>
+    </header>
+
+    <section class="bloco" id="acesso">
+      <div id="acesso-conteudo"></div>
+    </section>
+
+    <section id="painel" class="oculto">
+      <div class="painel-numeros" id="painel-numeros"></div>
+
+      <div class="abas" role="tablist" aria-label="Seções do painel">
+        <button class="aba ativa" type="button" data-aba="pontos" role="tab">Pontos</button>
+        <button class="aba" type="button" data-aba="transferencias" role="tab">Transferências</button>
+        <button class="aba" type="button" data-aba="jogos" role="tab">Brincadeiras</button>
+        <button class="aba" type="button" data-aba="historico" role="tab">Histórico</button>
+        <button class="aba" type="button" data-aba="desempate" role="tab">Ranking e desempate</button>
+        <button class="aba" type="button" data-aba="config" role="tab">Configurações</button>
+        <button class="aba" type="button" data-aba="sair" role="tab">Sair</button>
+      </div>
+
+      <section class="bloco" data-painel="pontos">
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Correção de pontos</h2>
+          <span class="bloco__nota">Toda alteração exige justificativa</span>
+        </header>
+        <form id="form-ajuste">
+          <div class="grade-3">
+            <div class="campo">
+              <label class="campo__rotulo" for="ajuste-participante">Participante</label>
+              <select id="ajuste-participante" required></select>
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="ajuste-pontos">Pontos (use negativo para retirar)</label>
+              <input type="number" id="ajuste-pontos" step="1" value="0" required>
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="ajuste-justificativa">Justificativa</label>
+              <input type="text" id="ajuste-justificativa" maxlength="140" placeholder="Motivo da correção" required>
+            </div>
+          </div>
+          <button class="btn btn--mini" type="submit">Aplicar correção</button>
+        </form>
+        <div class="dica" style="margin-top:16px">
+          Para registrar resultados dos jogos, abra a página <a href="jogos.html">Jogos</a>.
+          Para editar ou desativar participantes, abra <a href="participantes.html">Participantes</a>.
+        </div>
+      </section>
+
+      <section class="bloco oculto" data-painel="transferencias">
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Transferências realizadas</h2>
+          <span class="bloco__nota" id="nota-transferencias"></span>
+        </header>
+        <div class="dica" style="margin-bottom:14px">
+          As transferências são liberadas na hora pela palavra-chave administrativa na página
+          <a href="transferencias.html">Transferências</a>, sem fila de aprovação. Aqui fica o registro para conferência.
+        </div>
+        <div class="lista-simples" id="lista-transferencias"></div>
+      </section>
+
+      <section class="bloco oculto" data-painel="jogos">
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Brincadeiras</h2>
+          <span class="bloco__nota" id="nota-jogos"></span>
+        </header>
+
+        <form id="form-jogo" style="margin-bottom:8px">
+          <div class="grade-4">
+            <div class="campo">
+              <label class="campo__rotulo" for="jogo-nome">Nome da brincadeira</label>
+              <input type="text" id="jogo-nome" maxlength="60" placeholder="Ex.: Corrida do Saco" required>
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="jogo-icone">Ícone (emoji)</label>
+              <input type="text" id="jogo-icone" maxlength="4" placeholder="🎯">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="jogo-modo">Pontuação</label>
+              <select id="jogo-modo">
+                <option value="colocacao">Participação + colocações</option>
+                <option value="livre">Pontos fixos para selecionados</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grade-4" id="jogo-campos-colocacao">
+            <div class="campo">
+              <label class="campo__rotulo" for="jogo-participacao">Participação (pts)</label>
+              <input type="number" id="jogo-participacao" min="0" step="1" value="5">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="jogo-primeiro">1º lugar (pts)</label>
+              <input type="number" id="jogo-primeiro" min="0" step="1" value="50">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="jogo-segundo">2º lugar (pts · opcional)</label>
+              <input type="number" id="jogo-segundo" min="0" step="1" value="0">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="jogo-terceiro">3º lugar (pts · opcional)</label>
+              <input type="number" id="jogo-terceiro" min="0" step="1" value="0">
+            </div>
+          </div>
+
+          <div class="campo oculto" id="jogo-campos-livre" style="max-width:260px">
+            <label class="campo__rotulo" for="jogo-pontos">Pontos por participante selecionado</label>
+            <input type="number" id="jogo-pontos" min="1" step="1" value="10">
+          </div>
+
+          <div class="campo">
+            <label class="campo__rotulo" for="jogo-regras">Regras (opcional · uma por linha)</label>
+            <textarea id="jogo-regras" placeholder="Deixe em branco para gerar as regras automaticamente a partir da pontuação."></textarea>
+          </div>
+
+          <button class="btn btn--mini" type="submit">Adicionar brincadeira</button>
+        </form>
+
+        <hr style="border:0;border-top:1px solid var(--linha);margin:24px 0">
+
+        <div class="bloco__topo">
+          <h3 style="font-size:20px">Brincadeiras cadastradas</h3>
+          <button class="btn btn--fantasma btn--mini" type="button" id="btn-restaurar-jogos">Restaurar jogos padrão</button>
+        </div>
+        <div class="lista-simples" id="lista-jogos"></div>
+      </section>
+
+      <section class="bloco oculto" data-painel="historico">
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Histórico global</h2>
+          <button class="btn btn--fantasma btn--mini" type="button" id="btn-exportar-csv">Exportar CSV</button>
+        </header>
+        <div class="barra-ferramentas">
+          <input type="search" id="historico-termo" placeholder="Buscar por nome, jogo ou motivo...">
+          <select id="historico-tipo" aria-label="Filtrar por tipo">
+            <option value="">Todos os tipos</option>
+            <option value="jogo">Jogos</option>
+            <option value="ajuste">Correções</option>
+            <option value="transferencia">Transferências</option>
+            <option value="desempate">Desempate</option>
+            <option value="participante">Participantes</option>
+            <option value="sistema">Sistema</option>
+          </select>
+        </div>
+        <div class="tabela-rolavel">
+          <table class="tabela tabela--compacta">
+            <thead>
+              <tr>
+                <th scope="col">Quando</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Participante</th>
+                <th scope="col">Motivo</th>
+                <th scope="col" class="num">Pontos</th>
+              </tr>
+            </thead>
+            <tbody id="corpo-historico"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="bloco oculto" data-painel="desempate">
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Ranking (visão do administrador)</h2>
+          <a class="link-seta" href="ranking.html">Abrir página do ranking →</a>
+        </header>
+        <div class="tabela-rolavel" style="margin-bottom:24px">
+          <table class="tabela tabela--compacta tabela--ranking">
+            <thead>
+              <tr>
+                <th scope="col">Jogador</th>
+                <th scope="col" class="num">Pontos</th>
+              </tr>
+            </thead>
+            <tbody id="ranking-admin"></tbody>
+          </table>
+        </div>
+
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Desempate do ranking</h2>
+          <span class="bloco__nota">Nomes sempre visíveis para o administrador</span>
+        </header>
+        <div class="lista-simples" id="lista-desempate"></div>
+      </section>
+
+      <section class="bloco oculto" data-painel="config">
+        <header class="bloco__topo">
+          <h2 class="bloco__titulo">Configurações</h2>
+        </header>
+
+        <div class="grade-3">
+          <div class="campo">
+            <span class="campo__rotulo">Status da competição</span>
+            <div class="item-lista">
+              <span class="item-lista__info" id="status-competicao">—</span>
+              <button class="btn btn--mini" type="button" id="btn-competicao">—</button>
+            </div>
+          </div>
+
+          <div class="campo">
+            <span class="campo__rotulo">Divulgação do pódio</span>
+            <div class="item-lista">
+              <span class="item-lista__info" id="status-podio">—</span>
+              <button class="btn btn--mini" type="button" id="btn-podio-config">—</button>
+            </div>
+          </div>
+
+          <div class="campo">
+            <span class="campo__rotulo">Ranking total (página pública)</span>
+            <div class="item-lista">
+              <span class="item-lista__info" id="status-ranking">—</span>
+              <button class="btn btn--mini" type="button" id="btn-ranking">—</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="form-apostas" style="margin-top:8px">
+          <div class="campo">
+            <label class="campo__rotulo" for="apostas-bexigas">Pontos por aposta acertada (bexigas na barriga)</label>
+            <input type="number" id="apostas-bexigas" min="1" step="1" style="max-width:200px" required>
+            <span class="campo__dica">A pontuação das apostas desse jogo é configurável.</span>
+          </div>
+          <button class="btn btn--mini" type="submit">Salvar pontos de aposta</button>
+        </form>
+
+        <hr style="border:0;border-top:1px solid var(--linha);margin:24px 0">
+
+        <form id="form-senha">
+          <h3 style="margin-bottom:14px">Alterar palavra-chave administrativa</h3>
+          <div class="grade-3">
+            <div class="campo">
+              <label class="campo__rotulo" for="senha-atual">Palavra-chave atual</label>
+              <input type="password" id="senha-atual" autocomplete="current-password">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="senha-nova">Nova palavra-chave</label>
+              <input type="password" id="senha-nova" minlength="6" autocomplete="new-password">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="senha-confirmar">Confirmar nova</label>
+              <input type="password" id="senha-confirmar" minlength="6" autocomplete="new-password">
+            </div>
+          </div>
+          <button class="btn btn--mini" type="submit">Alterar palavra-chave</button>
+          <p class="campo__dica" style="margin-top:10px">A palavra-chave não é armazenada em texto puro: guardamos apenas um hash com salt.</p>
+        </form>
+
+        <hr style="border:0;border-top:1px solid var(--linha);margin:24px 0">
+
+        <h3 style="margin-bottom:12px">Backup dos dados</h3>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn--fantasma btn--mini" type="button" id="btn-backup">Baixar backup</button>
+          <button class="btn btn--fantasma btn--mini" type="button" id="btn-importar">Importar backup</button>
+          <button class="btn btn--perigo btn--mini" type="button" id="btn-restaurar">Restaurar dados iniciais</button>
+          <input type="file" id="arquivo-backup" accept="application/json" class="oculto">
+        </div>
+        <p class="campo__dica" style="margin-top:10px">Os dados ficam salvos neste navegador. O backup permite migrar ou recuperar as informações.</p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Gincana Revellion · Dia 31 · <a href="index.html">Página inicial</a></p>
+  </footer>
+
+  <div class="faixa faixa--base"></div>
+
+  <script src="js/seguranca.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/jogos.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pagina-admin.js"></script>
+</body>
+</html>

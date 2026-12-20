@@ -1,0 +1,323 @@
+# SISTEMA DE PONTUAÇÃO — GINCANA DE FIM DE ANO EM FAMÍLIA
+
+## 1. OBJETIVO
+
+Desenvolver um sistema web para gerenciar a gincana familiar, permitindo cadastrar participantes, registrar resultados dos jogos, calcular pontuações, acompanhar o ranking, realizar transferências de pontos e consultar o histórico completo.
+
+O vencedor geral será o participante que terminar a competição com a maior quantidade de pontos individuais.
+
+O sistema deverá funcionar em computadores e celulares, com uma interface moderna, intuitiva e responsiva.
+
+---
+
+## 2. IDENTIDADE VISUAL
+
+Utilizar o arquivo **img1revellion.png** como referência principal para a identidade visual do sistema.
+
+Seguir como referência:
+- Paleta de cores.
+- Combinações de cores.
+- Estilo gráfico.
+- Tipografia.
+- Elementos decorativos.
+- Clima visual e estética geral.
+
+A identidade visual deverá ser consistente em todas as páginas: início, ranking, participantes, jogos, transferências e painel administrativo.
+
+Não utilizar uma paleta aleatória ou um tema genérico. As cores complementares deverão harmonizar com a imagem de referência.
+
+Garantir contraste e legibilidade em textos, botões e tabelas.
+
+IMPORTANTE: O arquivo img1revellion.png deverá estar disponível no repositório do projeto, mantendo exatamente esse nome.
+
+---
+
+## 3. CADASTRO DE PARTICIPANTES
+
+O sistema deverá começar com os seguintes participantes:
+
+Alice — Criança
+Aldeir — Adulto
+Ana — Adulto
+Ana Cláudia — Adulto
+Augusto — Criança
+Aurora — Criança
+Cláudio — Adulto
+Denise — Adulto
+Ene — Adulto
+Gesiel — Adulto
+Gilberto — Adulto
+Guilherme — Adulto
+Gustavo — Adulto
+Hugo — Adulto
+Luciana — Adulto
+Natália — Adulto
+Neia — Adulto
+Oseas — Adulto
+Queila — Adulto
+Robson — Adulto
+Stephanny — Adulto
+Suliane — Adulto
+Théo — Criança
+Uderson — Adulto
+William — Adulto
+Yasmin — Adulto
+Zefinha — Adulto
+
+Total: 27 participantes, sendo 23 adultos e 4 crianças.
+
+### Regras do cadastro
+
+- Todo participante começa com 0 pontos.
+- Cada participante deverá possuir um identificador único.
+- Os nomes deverão aparecer em ordem alfabética nas telas de cadastro e seleção.
+- Não permitir cadastros duplicados.
+- O administrador poderá adicionar, editar ou desativar participantes.
+- Cada participante deverá possuir nome, categoria e pontuação atual.
+- Participantes desativados continuarão aparecendo no histórico, mas não poderão participar de novas movimentações.
+
+---
+
+## 4. JOGOS E PONTUAÇÃO
+
+Os pontos de participação são ACUMULATIVOS: deverão ser somados aos pontos obtidos por colocação ou desempenho.
+
+### 4.1. DANÇA DAS CADEIRAS
+
+- Participação: 5 pontos.
+- 1º lugar: 50 pontos.
+- 2º lugar: 25 pontos.
+- 3º lugar: 15 pontos.
+
+### 4.2. TIRAR AS BEXIGAS DA BARRIGA SEM AS MÃOS
+
+A maioria dos participantes será composta por homens.
+
+Pessoas que não participarem poderão apostar em um participante.
+
+- Participação: 5 pontos.
+- 1º lugar: 50 pontos.
+- 2º lugar: 25 pontos.
+- 3º lugar: 15 pontos.
+- O sistema deverá permitir registrar quem apostou em cada participante.
+- A pontuação das apostas deverá ser configurável pelo administrador, pois o valor ainda precisa ser definido.
+
+### 4.3. TORTA NA CARA
+
+- Participação: 10 pontos.
+- Cada resposta correta: 10 pontos.
+- O administrador registra os acertos e o sistema calcula a pontuação.
+
+### 4.4. RESPONDA ANTES DA BEXIGA ESTOURAR
+
+- Participação: 10 pontos.
+- Cada resposta correta: 10 pontos.
+- O administrador registra os acertos e o sistema calcula a pontuação.
+
+### 4.5. ACERTE O PANETONE NO QUADRADO
+
+- Participação: 5 pontos.
+- 1º lugar: 70 pontos.
+- Muito perto: 15 pontos.
+
+### 4.6. KARAOKÊ
+
+- Melhor dupla: 50 pontos para cada integrante.
+- O sistema deverá permitir cadastrar os dois integrantes da dupla vencedora.
+
+### 4.7. PAREDÃO DA LOUÇA
+
+- A pessoa sorteada recebe 25 pontos.
+
+### 4.8. BOZÓ
+
+Pode ser disputado individualmente ou em duplas.
+
+- 1º lugar: 50 pontos.
+- 2º lugar: 25 pontos.
+- 3º lugar: 15 pontos.
+- Em duplas, cada integrante recebe a pontuação definida para a colocação da equipe.
+
+### 4.9. DESAFIO DA BATIDA
+
+- Quem acertar recebe 30 pontos.
+- A dinâmica exata deverá ser configurada ou descrita pelo administrador antes do registro dos resultados.
+
+### 4.10. BINGO
+
+Premiações em pontos:
+
+- Primeiro bingo completo: 50 pontos.
+- Primeira cartela com linha vertical: 25 pontos.
+- Primeira cartela com linha horizontal: 25 pontos.
+- Primeira cartela com linha cruzada: 25 pontos.
+
+Regras:
+- Cada participante poderá receber apenas uma premiação de pontuação no bingo.
+- Depois de receber uma premiação, não poderá ganhar outra categoria de pontos no mesmo bingo.
+- O sistema deverá impedir automaticamente uma segunda premiação para a mesma pessoa.
+- Prêmios materiais deverão ser registrados separadamente dos pontos.
+
+### 4.11. CAMPEONATO DE VÔLEI
+
+- 1º lugar: 100 pontos.
+- 2º lugar: 50 pontos.
+- Quem não participar poderá apostar em um dos times.
+- Quem apostar no time vencedor recebe 50 pontos, equivalentes à metade da pontuação do primeiro lugar.
+- Quem apostar no time perdedor não recebe pontos pela aposta.
+- O sistema deverá permitir cadastrar times, integrantes e apostas.
+
+### 4.12. CHUPA O PIRULITO, CHEIRA O LIMÃO
+
+- Participação: 10 pontos.
+- 1º lugar: 50 pontos.
+- 2º lugar: 25 pontos.
+- 3º lugar: 15 pontos.
+
+---
+
+## 5. REGRAS GERAIS DE PONTUAÇÃO
+
+- Pontos de participação são somados aos pontos de colocação.
+- Pontos por respostas corretas são somados ao saldo existente.
+- Pontos de apostas, quando aplicáveis, são registrados separadamente e adicionados ao saldo.
+- O participante poderá acumular pontos em diferentes jogos.
+- Todo lançamento deverá estar associado a um participante ou equipe.
+- Correções administrativas exigem justificativa.
+- Cada lançamento deverá gerar um registro no histórico.
+- O sistema deverá evitar lançamentos duplicados acidentais.
+
+---
+
+## 6. TRANSFERÊNCIA DE PONTOS
+
+Qualquer participante poderá transferir pontos para qualquer outro participante, independentemente da categoria.
+
+### Funcionamento
+
+1. O remetente escolhe o destinatário.
+2. Informa a quantidade de pontos.
+3. O sistema calcula a taxa e mostra o valor líquido que será recebido.
+4. A solicitação fica pendente.
+5. O administrador analisa e aprova ou rejeita a solicitação.
+6. Na aprovação, o sistema debita o valor integral do remetente e credita o valor líquido ao destinatário.
+
+### Taxas
+
+A taxa depende da categoria de quem envia:
+
+- Adulto: destinatário recebe 75%; 25% são retirados de circulação.
+- Criança: destinatário recebe 80%; 20% são retirados de circulação.
+
+Exemplos:
+
+Adulto envia 100 pontos:
+- Valor enviado: 100.
+- Taxa: 25.
+- Destinatário recebe: 75.
+
+Criança envia 100 pontos:
+- Valor enviado: 100.
+- Taxa: 20.
+- Destinatário recebe: 80.
+
+Os pontos descontados como taxa são retirados definitivamente de circulação. Não vão para outro participante nem para uma conta do sistema.
+
+### Validações e segurança
+
+- Não permitir transferir mais pontos do que o saldo disponível.
+- Não permitir saldo negativo.
+- O destinatário deve ser outro participante cadastrado e ativo.
+- Toda transferência exige aprovação administrativa.
+- Uma solicitação aprovada não pode ser processada novamente.
+- Solicitações podem ser rejeitadas ou canceladas.
+- Registrar também solicitações rejeitadas e canceladas.
+- A palavra-chave administrativa poderá ser alterada pelo administrador.
+- A palavra-chave não deve ser exposta no código-fonte nem armazenada em texto puro. Utilizar autenticação segura e armazenamento protegido de credenciais.
+
+### Histórico de cada transferência
+
+Registrar:
+- Remetente.
+- Destinatário.
+- Valor enviado.
+- Taxa descontada.
+- Valor recebido.
+- Data e horário.
+- Status da solicitação.
+- Administrador responsável pela decisão.
+
+---
+
+## 7. PAINEL ADMINISTRATIVO
+
+O painel administrativo deverá exigir autenticação própria e permitir:
+
+- Visualizar participantes, categorias e pontuações.
+- Adicionar, editar e desativar participantes.
+- Registrar resultados dos jogos.
+- Adicionar ou corrigir pontos, sempre com justificativa.
+- Consultar, aprovar e rejeitar transferências.
+- Consultar o histórico global e individual.
+- Encerrar a competição.
+- Alterar a palavra-chave usada na autorização de transferências.
+- Definir e registrar decisões de desempate.
+- Controlar a divulgação animada do pódio.
+
+As ações administrativas importantes deverão ser registradas com data, horário e identificação do administrador.
+
+---
+
+## 8. RANKING
+
+O painel de ranking deverá ser uma tabela simples com EXATAMENTE duas colunas:
+
+JOGADOR | PONTOS
+
+Exemplo:
+
+| Jogador | Pontos |
+|---|---:|
+| Participante A | 120 |
+| Participante B | 95 |
+| Participante C | 70 |
+
+Regras:
+- Ordenar automaticamente do maior número de pontos para o menor.
+- Atualizar a tabela sempre que houver alteração válida na pontuação.
+- Exibir os nomes normalmente no painel administrativo.
+- Não adicionar colunas de categoria, posição ou outras informações à tabela principal.
+- Em caso de empate, o administrador decide a classificação e registra a justificativa.
+- A tabela deverá ser legível em telas pequenas e possuir adaptação responsiva.
+
+---
+
+## 9. PÁGINA INICIAL E DIVULGAÇÃO DO PÓDIO
+
+### 9.1. Efeito visual nos nomes dos jogadores
+
+Na página inicial pública, os nomes dos jogadores deverão aparecer visualmente censurados ou com um efeito de falha digital (GLITCH), como se as letras estivessem embaralhadas, corrompidas ou parcialmente ocultas.
+
+O efeito poderá utilizar:
+- Letras embaralhadas.
+- Pequenas distorções.
+- Caracteres substituídos temporariamente.
+- Efeito de interferência digital.
+- Animações rápidas de falha.
+
+Regras:
+- O efeito deve ser apenas visual, sem alterar o nome verdadeiro armazenado.
+- O nome real deverá continuar disponível para o sistema.
+- No painel administrativo, os nomes deverão aparecer normalmente, sem censura.
+- A censura deverá ser aplicada somente à apresentação pública da página inicial.
+- Não aplicar o efeito aos pontos ou valores numéricos.
+- O efeito não poderá prejudicar a navegação ou a leitura de informações essenciais.
+
+### 9.2. Animação de divulgação do 1º, 2º e 3º lugar
+
+Criar uma animação especial para revelar os três primeiros colocados da pontuação total da gincana.
+
+A animação deverá apresentar:
+1. Primeiro, o 3º lugar.
+2. Depois, o 2º lugar.
+3. Por último,

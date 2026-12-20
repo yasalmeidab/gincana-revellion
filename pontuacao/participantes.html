@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Participantes · Gincana Revellion</title>
+  <meta name="description" content="Participantes da gincana, categorias e pontuação atual.">
+  <meta name="theme-color" content="#2a2a2a">
+  <link rel="icon" href="img1revellion.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-pagina="participantes">
+  <header id="topo"></header>
+
+  <main class="container">
+    <header class="cabecalho">
+      <h1 class="cabecalho__titulo titulo-neon">Participantes</h1>
+      <p class="cabecalho__texto">27 participantes na disputa, entre adultos e crianças. Todos começam com zero ponto.</p>
+    </header>
+
+    <div class="barra-ferramentas">
+      <input type="search" id="busca" placeholder="Buscar participante..." aria-label="Buscar participante">
+      <select id="filtro-categoria" aria-label="Filtrar por categoria">
+        <option value="">Todas as categorias</option>
+        <option value="adulto">Adultos</option>
+        <option value="crianca">Crianças</option>
+      </select>
+      <button class="btn btn--mini oculto" id="btn-novo" type="button">+ Novo participante</button>
+    </div>
+
+    <section class="bloco">
+      <div class="tabela-rolavel">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Nome</th>
+              <th scope="col">Categoria</th>
+              <th scope="col" class="num">Pontos</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="oculto" id="col-acoes">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="corpo-participantes"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="bloco__nota">
+      Participantes desativados permanecem no histórico, mas não recebem novas movimentações e saem do ranking.
+    </p>
+  </main>
+
+  <footer class="rodape">
+    <p>Gincana Revellion · Dia 31 · <a href="admin.html">Painel administrativo</a></p>
+  </footer>
+
+  <div class="faixa faixa--base"></div>
+
+  <script src="js/seguranca.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/jogos.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/pagina-participantes.js"></script>
+</body>
+</html>
