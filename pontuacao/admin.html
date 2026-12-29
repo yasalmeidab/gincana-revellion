@@ -223,23 +223,23 @@
         <hr style="border:0;border-top:1px solid var(--linha);margin:24px 0">
 
         <form id="form-senha">
-          <h3 style="margin-bottom:14px">Alterar palavra-chave administrativa</h3>
+          <h3 style="margin-bottom:14px">Alterar senha do administrador</h3>
           <div class="grade-3">
             <div class="campo">
-              <label class="campo__rotulo" for="senha-atual">Palavra-chave atual</label>
-              <input type="password" id="senha-atual" autocomplete="current-password">
+              <label class="campo__rotulo" for="senha-atual">Senha atual</label>
+              <input type="password" id="senha-atual" autocomplete="current-password" required>
             </div>
             <div class="campo">
-              <label class="campo__rotulo" for="senha-nova">Nova palavra-chave</label>
-              <input type="password" id="senha-nova" minlength="6" autocomplete="new-password">
+              <label class="campo__rotulo" for="senha-nova">Nova senha</label>
+              <input type="password" id="senha-nova" minlength="6" autocomplete="new-password" required>
             </div>
             <div class="campo">
-              <label class="campo__rotulo" for="senha-confirmar">Confirmar nova</label>
-              <input type="password" id="senha-confirmar" minlength="6" autocomplete="new-password">
+              <label class="campo__rotulo" for="senha-confirmar">Confirmar nova senha</label>
+              <input type="password" id="senha-confirmar" minlength="6" autocomplete="new-password" required>
             </div>
           </div>
-          <button class="btn btn--mini" type="submit">Alterar palavra-chave</button>
-          <p class="campo__dica" style="margin-top:10px">A palavra-chave não é armazenada em texto puro: guardamos apenas um hash com salt.</p>
+          <button class="btn btn--mini" type="submit">Alterar senha</button>
+          <p class="campo__dica" style="margin-top:10px">A senha é gerenciada com segurança pelo Supabase Auth e nunca fica visível no site.</p>
         </form>
 
         <hr style="border:0;border-top:1px solid var(--linha);margin:24px 0">
@@ -251,7 +251,7 @@
             em intervalos regulares e sem enviar durante a madrugada.
           </p>
           <div id="whatsapp-aviso-local" class="dica dica--aviso oculto" style="margin-bottom:16px">
-            Disponível quando o site está rodando pelo servidor local (iniciar-servidor.bat).
+            Não foi possível falar com a função do WhatsApp no Supabase. Verifique a publicação da função.
           </div>
           <div class="grade-4">
             <div class="campo">
@@ -284,7 +284,7 @@
             </div>
           </div>
           <p class="campo__dica" style="margin-bottom:12px">
-            Canal usado: CallMeBot (api.callmebot.com). A chave fica guardada apenas no servidor e não aparece nas páginas públicas.
+            Canal usado: CallMeBot (api.callmebot.com), acionado por uma função na nuvem do Supabase. A chave fica guardada em local privado e não aparece nas páginas públicas.
           </p>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
             <button class="btn btn--mini" type="submit" id="btn-salvar-whatsapp">Salvar configurações do WhatsApp</button>
@@ -303,8 +303,8 @@
           <input type="file" id="arquivo-backup" accept="application/json" class="oculto">
         </div>
         <p class="campo__dica" style="margin-top:10px">
-          Com o servidor local ligado, os dados ficam salvos no computador (pasta <code>dados</code>).
-          O backup gera uma cópia extra para guardar.
+          Os dados ficam salvos no Supabase (nuvem). O plano gratuito não faz backup automático;
+          baixe uma cópia com regularidade e guarde em local seguro.
         </p>
       </section>
     </section>
@@ -316,7 +316,7 @@
 
   <div class="faixa faixa--base"></div>
 
-  <script src="js/seguranca.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="js/dados.js"></script>
   <script src="js/jogos.js"></script>
   <script src="js/ui.js"></script>

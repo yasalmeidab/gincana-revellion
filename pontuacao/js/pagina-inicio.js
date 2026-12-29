@@ -7,8 +7,6 @@
   const Store = window.Store;
   const UI = window.UI;
 
-  UI.montarNavegacao();
-
   /* ------------------------------ números ------------------------------ */
 
   function montarNumeros() {
@@ -130,6 +128,7 @@
   /* ------------------------------ início ------------------------------ */
 
   function atualizarTela() {
+    UI.montarNavegacao();
     montarNumeros();
     montarRankingPublico();
     prepararPodio();
@@ -140,5 +139,8 @@
     if (!estadoPodio.revelando) atualizarTela();
   });
 
-  atualizarTela();
+  Store.pronto().then(() => {
+    UI.montarNavegacao();
+    atualizarTela();
+  });
 })();

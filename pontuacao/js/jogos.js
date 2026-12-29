@@ -1,6 +1,6 @@
 /* ============================================================
    Gincana Revellion — catálogo de jogos e pontuações
-   (o bloco JOGOS abaixo é JSON válido: também é lido pelo servidor.py)
+   (o bloco JOGOS abaixo é JSON válido; o catálogo oficial fica no Supabase)
    ============================================================ */
 (function (global) {
   'use strict';

@@ -7,8 +7,6 @@
   const Store = window.Store;
   const UI = window.UI;
 
-  UI.montarNavegacao();
-
   const acesso = document.getElementById('acesso');
   const painel = document.getElementById('painel');
   let painelIniciado = false;
@@ -16,6 +14,8 @@
   /* ------------------------------ acesso ------------------------------ */
 
   function montarAcesso() {
+    UI.montarNavegacao();
+
     if (Store.sessaoAtiva()) {
       acesso.classList.add('oculto');
       painel.classList.remove('oculto');
@@ -23,8 +23,8 @@
         painelIniciado = true;
         iniciarPainel();
       } else {
-        preencherAjuste();
         atualizarPainel();
+        preencherAjuste();
         atualizarConfigUI();
         preencherWhatsapp();
         atualizarWhatsappStatus();
@@ -37,58 +37,38 @@
     painel.classList.add('oculto');
     const conteudo = document.getElementById('acesso-conteudo');
 
-    if (!Store.temSenha()) {
-      conteudo.innerHTML =
-        '<h2 class="bloco__titulo" style="margin-bottom:8px">Definir palavra-chave</h2>' +
-        '<p class="bloco__nota" style="margin-bottom:18px">Primeiro acesso: crie a palavra-chave que autoriza as ações administrativas. Ela não fica salva em texto puro.</p>' +
-        '<form id="form-setup">' +
-          '<div class="grade-2">' +
-            '<div class="campo"><label class="campo__rotulo" for="setup-senha">Palavra-chave (mínimo 6 caracteres)</label>' +
-              '<input type="password" id="setup-senha" minlength="6" autocomplete="new-password" required></div>' +
-            '<div class="campo"><label class="campo__rotulo" for="setup-confirmar">Confirmar palavra-chave</label>' +
-              '<input type="password" id="setup-confirmar" minlength="6" autocomplete="new-password" required></div>' +
-          '</div>' +
-          '<button class="btn" type="submit">Criar palavra-chave</button>' +
-        '</form>';
-
-      document.getElementById('form-setup').addEventListener('submit', async evento => {
-        evento.preventDefault();
-        const senha = document.getElementById('setup-senha').value;
-        const confirmar = document.getElementById('setup-confirmar').value;
-        try {
-          if (senha !== confirmar) throw new Error('As palavras-chave não conferem.');
-          await Store.definirSenha(senha);
-          UI.toast('Palavra-chave criada. Sessão administrativa aberta.');
-          UI.montarNavegacao();
-          montarAcesso();
-        } catch (erro) {
-          UI.toast(erro.message, 'erro');
-        }
-      });
-      return;
-    }
-
     conteudo.innerHTML =
       '<h2 class="bloco__titulo" style="margin-bottom:8px">Entrar no painel</h2>' +
-      '<p class="bloco__nota" style="margin-bottom:18px">Informe a palavra-chave administrativa para registrar pontos, gerenciar as brincadeiras, configurar os avisos do WhatsApp e ajustar a gincana.</p>' +
+      '<p class="bloco__nota" style="margin-bottom:18px">Use o e-mail e a senha do administrador cadastrados no Supabase Auth para registrar pontos, gerenciar as brincadeiras, configurar os avisos do WhatsApp e ajustar a gincana.</p>' +
       '<form id="form-login">' +
-        '<div class="campo" style="max-width:340px">' +
-          '<label class="campo__rotulo" for="login-senha">Palavra-chave</label>' +
-          '<input type="password" id="login-senha" autocomplete="current-password" required>' +
+        '<div class="grade-2" style="max-width:620px">' +
+          '<div class="campo">' +
+            '<label class="campo__rotulo" for="login-email">E-mail</label>' +
+            '<input type="email" id="login-email" autocomplete="username" required>' +
+          '</div>' +
+          '<div class="campo">' +
+            '<label class="campo__rotulo" for="login-senha">Senha</label>' +
+            '<input type="password" id="login-senha" autocomplete="current-password" required>' +
+          '</div>' +
         '</div>' +
         '<button class="btn" type="submit">Entrar</button>' +
       '</form>';
 
     document.getElementById('form-login').addEventListener('submit', async evento => {
       evento.preventDefault();
+      const botao = evento.target.querySelector('button[type="submit"]');
+      const email = document.getElementById('login-email').value;
       const senha = document.getElementById('login-senha').value;
       try {
-        await Store.entrar(senha);
+        botao.disabled = true;
+        botao.textContent = 'Entrando...';
+        await Store.entrar(email, senha);
         UI.toast('Bem-vindo ao painel administrativo.');
-        UI.montarNavegacao();
         montarAcesso();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
+        botao.disabled = false;
+        botao.textContent = 'Entrar';
       }
     });
   }
@@ -121,11 +101,12 @@
 
   function ligarAbas() {
     document.querySelectorAll('.aba').forEach(botao => {
-      botao.addEventListener('click', () => {
+      botao.addEventListener('click', async () => {
         if (botao.dataset.aba === 'sair') {
-          Store.sair();
+          try {
+            await Store.sair();
+          } catch (e) { /* ignora */ }
           UI.toast('Sessão encerrada.', 'aviso');
-          UI.montarNavegacao();
           montarAcesso();
           return;
         }
@@ -151,23 +132,25 @@
   function prepararAjuste() {
     preencherAjuste();
 
-    document.getElementById('form-ajuste').addEventListener('submit', evento => {
+    document.getElementById('form-ajuste').addEventListener('submit', async evento => {
       evento.preventDefault();
       const select = document.getElementById('ajuste-participante');
       const participanteId = select.value;
       const pontos = document.getElementById('ajuste-pontos').value;
       const justificativa = document.getElementById('ajuste-justificativa').value;
+      const botao = evento.target.querySelector('button[type="submit"]');
       try {
         if (!participanteId) throw new Error('Selecione o participante.');
-        const resultado = Store.ajustarPontos(participanteId, pontos, justificativa);
+        botao.disabled = true;
+        const resultado = await Store.ajustarPontos(participanteId, pontos, justificativa);
         UI.toast('Pontos ajustados: saldo de ' + UI.pontos(resultado.saldoAnterior) + ' para ' + UI.pontos(resultado.saldoNovo) + '.');
         evento.target.reset();
+        atualizarPainel();
         preencherAjuste();
-        montarNumeros();
-        montarDesempate();
-        renderizarHistorico();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
+      } finally {
+        botao.disabled = false;
       }
     });
   }
@@ -201,16 +184,13 @@
 
     alvo.querySelectorAll('[data-jogo-id]').forEach(item => {
       const id = item.dataset.jogoId;
-      item.querySelector('[data-eliminar-jogo]').addEventListener('click', () => {
+      item.querySelector('[data-eliminar-jogo]').addEventListener('click', async () => {
         const jogo = Store.buscarJogo(id);
         if (!jogo) return;
         if (!window.confirm('Eliminar a brincadeira "' + jogo.nome + '"? Os lançamentos já registrados permanecem no histórico.')) return;
         try {
-          Store.removerJogo(id);
+          await Store.removerJogo(id);
           UI.toast('Brincadeira eliminada: ' + jogo.nome + '.');
-          renderizarJogos();
-          montarNumeros();
-          renderizarHistorico();
         } catch (erro) {
           UI.toast(erro.message, 'erro');
         }
@@ -232,7 +212,7 @@
     document.getElementById('jogo-modo').addEventListener('change', alternarModoJogo);
     alternarModoJogo();
 
-    formulario.addEventListener('submit', evento => {
+    formulario.addEventListener('submit', async evento => {
       evento.preventDefault();
       const modo = document.getElementById('jogo-modo').value;
       const dados = {
@@ -251,27 +231,25 @@
           3: document.getElementById('jogo-terceiro').value
         };
       }
+      const botao = formulario.querySelector('button[type="submit"]');
       try {
-        const jogo = Store.adicionarJogo(dados);
+        botao.disabled = true;
+        const jogo = await Store.adicionarJogo(dados);
         UI.toast('Brincadeira adicionada: ' + jogo.nome + '.');
         evento.target.reset();
         alternarModoJogo();
-        renderizarJogos();
-        montarNumeros();
-        renderizarHistorico();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
+      } finally {
+        botao.disabled = false;
       }
     });
 
-    document.getElementById('btn-restaurar-jogos').addEventListener('click', () => {
+    document.getElementById('btn-restaurar-jogos').addEventListener('click', async () => {
       if (!window.confirm('Restaurar o catálogo padrão de brincadeiras? Brincadeiras adicionadas ou eliminadas serão substituídas pelas originais.')) return;
       try {
-        Store.restaurarJogos();
+        await Store.restaurarJogos();
         UI.toast('Jogos padrão restaurados.');
-        renderizarJogos();
-        montarNumeros();
-        renderizarHistorico();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
       }
@@ -388,13 +366,12 @@
           else if (botao.dataset.mover === 'baixo' && item.nextElementSibling) ul.insertBefore(item.nextElementSibling, item);
         });
       });
-      bloco.querySelector('[data-salvar]').addEventListener('click', () => {
+      bloco.querySelector('[data-salvar]').addEventListener('click', async () => {
         const ids = [...ul.querySelectorAll('li')].map(li => li.dataset.id);
         try {
-          Store.definirDesempate(ids, ids, bloco.querySelector('[data-justificativa]').value);
+          await Store.definirDesempate(ids, ids, bloco.querySelector('[data-justificativa]').value);
           UI.toast('Desempate registrado.');
           montarDesempate();
-          renderizarHistorico();
         } catch (erro) {
           UI.toast(erro.message, 'erro');
         }
@@ -424,41 +401,44 @@
 
   function iniciarConfig() {
     atualizarConfigUI();
-    const cfg = Store.obterConfig();
     const botaoCompeticao = document.getElementById('btn-competicao');
     const botaoPodio = document.getElementById('btn-podio-config');
 
-    botaoCompeticao.addEventListener('click', () => {
+    botaoCompeticao.addEventListener('click', async () => {
       const encerrar = !Store.obterConfig().competicaoEncerrada;
       if (encerrar && !window.confirm('Encerrar a competição? Novos lançamentos serão bloqueados.')) return;
       try {
-        Store.atualizarConfig({ competicaoEncerrada: encerrar });
+        botaoCompeticao.disabled = true;
+        await Store.atualizarConfig({ competicaoEncerrada: encerrar });
         UI.toast(encerrar ? 'Competição encerrada.' : 'Competição reaberta.');
-        UI.montarNavegacao();
         atualizarConfigUI();
-        renderizarHistorico();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
+      } finally {
+        botaoCompeticao.disabled = false;
       }
     });
 
-    botaoPodio.addEventListener('click', () => {
+    botaoPodio.addEventListener('click', async () => {
       try {
+        botaoPodio.disabled = true;
         const liberar = !Store.obterConfig().podioLiberado;
-        Store.atualizarConfig({ podioLiberado: liberar });
+        await Store.atualizarConfig({ podioLiberado: liberar });
         UI.toast(liberar ? 'Pódio liberado na página inicial.' : 'Pódio ocultado na página inicial.');
         atualizarConfigUI();
-        renderizarHistorico();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
+      } finally {
+        botaoPodio.disabled = false;
       }
     });
 
-    document.getElementById('form-apostas').addEventListener('submit', evento => {
+    document.getElementById('form-apostas').addEventListener('submit', async evento => {
       evento.preventDefault();
       try {
-        Store.atualizarConfig({ apostasBexigas: Number(document.getElementById('apostas-bexigas').value) });
+        await Store.atualizarConfig({ apostasBexigas: Number(document.getElementById('apostas-bexigas').value) });
         UI.toast('Pontos de aposta atualizados.');
+        atualizarConfigUI();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
       }
@@ -470,10 +450,10 @@
       const nova = document.getElementById('senha-nova').value;
       const confirmar = document.getElementById('senha-confirmar').value;
       try {
-        if (nova !== confirmar) throw new Error('As palavras-chave novas não conferem.');
-        await Store.definirSenha(nova, atual);
+        if (nova !== confirmar) throw new Error('As senhas novas não conferem.');
+        await Store.alterarSenha(atual, nova);
         evento.target.reset();
-        UI.toast('Palavra-chave alterada.');
+        UI.toast('Senha alterada.');
       } catch (erro) {
         UI.toast(erro.message, 'erro');
       }
@@ -495,9 +475,9 @@
       const file = arquivo.files && arquivo.files[0];
       if (!file) return;
       const leitor = new FileReader();
-      leitor.onload = () => {
+      leitor.onload = async () => {
         try {
-          Store.importarBackup(JSON.parse(String(leitor.result)));
+          await Store.importarBackup(JSON.parse(String(leitor.result)));
           UI.toast('Backup importado. Recarregando...');
           setTimeout(() => window.location.reload(), 900);
         } catch (erro) {
@@ -508,11 +488,11 @@
       arquivo.value = '';
     });
 
-    document.getElementById('btn-restaurar').addEventListener('click', () => {
+    document.getElementById('btn-restaurar').addEventListener('click', async () => {
       if (!window.confirm('Restaurar os dados iniciais? Todos os lançamentos serão apagados.')) return;
       if (!window.confirm('Confirmar novamente: essa ação não pode ser desfeita.')) return;
       try {
-        Store.restaurarInicial();
+        await Store.restaurarInicial();
         UI.toast('Dados iniciais restaurados. Recarregando...');
         setTimeout(() => window.location.reload(), 900);
       } catch (erro) {
@@ -542,16 +522,10 @@
     if (!form) return;
     const cfg = Store.obterConfig();
     const w = cfg.whatsapp || {};
-    const local = Store.modo() !== 'servidor';
     const aviso = document.getElementById('whatsapp-aviso-local');
-    if (aviso) aviso.classList.toggle('oculto', !local);
-    form.querySelectorAll('input, button').forEach(elemento => { elemento.disabled = local; });
+    if (aviso) aviso.classList.add('oculto');
     const status = document.getElementById('status-whatsapp');
     if (!status) return;
-    if (local) {
-      status.textContent = 'Modo local: os envios automáticos só funcionam com o servidor do computador ligado.';
-      return;
-    }
     const partes = [];
     partes.push(w.ativo ? 'Envio automático ativado' : 'Envio automático desativado');
     if (w.data) partes.push('data ' + String(w.data).split('-').reverse().join('/'));
@@ -582,14 +556,17 @@
       };
       const chave = document.getElementById('whatsapp-chave').value.trim();
       if (chave) dados.chaveApi = chave;
+      const botao = document.getElementById('btn-salvar-whatsapp');
       try {
+        botao.disabled = true;
         await Store.configurarWhatsapp(dados);
         UI.toast('Configurações do WhatsApp salvas.');
         preencherWhatsapp();
         atualizarWhatsappStatus();
-        renderizarHistorico();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
+      } finally {
+        botao.disabled = false;
       }
     });
 
@@ -604,6 +581,8 @@
         if (resp && resp.ok) UI.toast('Mensagem de teste enviada para o WhatsApp.');
         else UI.toast('Falha no envio: ' + ((resp && resp.erro) || (resp && resp.whatsapp && resp.whatsapp.ultimoErro) || 'erro desconhecido'), 'erro');
       } catch (erro) {
+        const aviso = document.getElementById('whatsapp-aviso-local');
+        if (aviso && /função do WhatsApp/i.test(erro.message || '')) aviso.classList.remove('oculto');
         UI.toast(erro.message, 'erro');
       } finally {
         botao.disabled = false;
@@ -620,12 +599,26 @@
 
   window.addEventListener('revellion:sessao-expirada', () => {
     UI.toast('Sessão administrativa expirada. Entre novamente.', 'aviso');
-    UI.montarNavegacao();
     montarAcesso();
   });
 
   Store.aoAtualizar(() => {
-    if (!Store.sessaoAtiva()) return;
+    if (!Store.sessaoAtiva()) {
+      if (painelIniciado) {
+        acesso.classList.remove('oculto');
+        painel.classList.add('oculto');
+        if (!document.getElementById('form-login')) montarAcesso();
+      }
+      return;
+    }
+    UI.montarNavegacao();
+    if (!painelIniciado) {
+      acesso.classList.add('oculto');
+      painel.classList.remove('oculto');
+      painelIniciado = true;
+      iniciarPainel();
+      return;
+    }
     montarNumeros();
     preencherAjuste();
     renderizarJogos();
@@ -635,5 +628,8 @@
     atualizarWhatsappStatus();
   });
 
-  montarAcesso();
+  Store.pronto().then(() => {
+    UI.montarNavegacao();
+    montarAcesso();
+  });
 })();

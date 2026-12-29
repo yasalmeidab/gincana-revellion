@@ -8,16 +8,18 @@
   const UI = window.UI;
   const Formularios = window.FormulariosJogos;
 
-  UI.montarNavegacao();
-
-  const admin = Store.sessaoAtiva();
-
   /* ------------------------------ cartões ------------------------------ */
 
   function montarCartoes() {
+    const admin = Store.sessaoAtiva();
     const grade = document.getElementById('grade-jogos');
     const jogos = Store.listarJogos();
     const encerrada = Store.obterConfig().competicaoEncerrada;
+    const aviso = document.getElementById('aviso-admin');
+    if (aviso) {
+      if (admin) aviso.classList.add('oculto');
+      else aviso.classList.remove('oculto');
+    }
     if (!jogos.length) {
       grade.innerHTML = '<div class="dica dica--aviso">Nenhuma brincadeira cadastrada no momento. O administrador pode adicionar brincadeiras no painel.</div>';
       return;
@@ -38,7 +40,6 @@
     ).join('');
 
     if (admin) {
-      document.getElementById('aviso-admin').classList.add('oculto');
       grade.querySelectorAll('[data-registrar]').forEach(botao => {
         botao.addEventListener('click', () => abrirRegistro(Store.buscarJogo(botao.dataset.registrar)));
       });
@@ -58,6 +59,10 @@
 
   function abrirRegistro(jogo) {
     if (!jogo) return;
+    if (!Store.sessaoAtiva()) {
+      UI.toast('Entre no painel administrativo para continuar.', 'aviso');
+      return;
+    }
     if (Store.obterConfig().competicaoEncerrada) {
       UI.toast('A competição está encerrada.', 'aviso');
       return;
@@ -73,7 +78,7 @@
         ligarFormulario(corpo, jogo);
         atualizarResumo(corpo, jogo, api.resumo);
       },
-      aoConfirmar: corpo => {
+      aoConfirmar: async corpo => {
         const resultado = Formularios.coletar(jogo, corpo);
         const total = resultado.lancamentos.reduce((soma, item) => soma + item.pontos, 0);
         const marca = assinatura(jogo, resultado);
@@ -86,7 +91,7 @@
           }
         }
 
-        Store.registrarEvento({
+        await Store.registrarEvento({
           jogoId: jogo.id,
           jogoNome: jogo.nome,
           lancamentos: resultado.lancamentos,
@@ -95,7 +100,6 @@
         });
 
         UI.toast('Resultado registrado: ' + total + ' pontos distribuídos.');
-        listarLancamentos();
         return true;
       }
     });
@@ -154,8 +158,13 @@
   /* ------------------------------ lançamentos recentes ------------------------------ */
 
   function listarLancamentos() {
-    if (!admin) return;
+    const admin = Store.sessaoAtiva();
     const bloco = document.getElementById('bloco-lancamentos');
+    if (!bloco) return;
+    if (!admin) {
+      bloco.classList.add('oculto');
+      return;
+    }
     const corpo = document.getElementById('corpo-lancamentos');
     const lancamentos = Store.listarHistorico({ tipo: 'jogo' }).slice(0, 12);
     bloco.classList.remove('oculto');
@@ -175,11 +184,13 @@
     ).join('');
   }
 
-  Store.aoAtualizar(() => {
+  function atualizarTela() {
+    UI.montarNavegacao();
     montarCartoes();
     listarLancamentos();
-  });
+  }
 
-  montarCartoes();
-  listarLancamentos();
+  Store.aoAtualizar(atualizarTela);
+  window.addEventListener('revellion:sessao-expirada', atualizarTela);
+  Store.pronto().then(atualizarTela);
 })();

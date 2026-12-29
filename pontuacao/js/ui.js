@@ -232,4 +232,10 @@
     toast, modal, montarNavegacao, confete,
     opcoesParticipantes, exigirLogin, baixarArquivo
   };
+
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('revellion:erro-carregamento', () => {
+      toast('Não foi possível carregar os dados. Verifique sua internet e recarregue a página.', 'erro');
+    });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

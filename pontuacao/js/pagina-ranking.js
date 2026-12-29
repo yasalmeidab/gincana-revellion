@@ -7,8 +7,6 @@
   const Store = window.Store;
   const UI = window.UI;
 
-  UI.montarNavegacao();
-
   function montarRanking() {
     const ranking = Store.listarRanking();
     const corpo = document.getElementById('ranking-corpo');
@@ -30,8 +28,11 @@
   /* ------------------------------ desempate (admin) ------------------------------ */
 
   function montarDesempate() {
-    if (!Store.sessaoAtiva()) return;
     const bloco = document.getElementById('bloco-desempate');
+    if (!Store.sessaoAtiva()) {
+      bloco.classList.add('oculto');
+      return;
+    }
     const lista = document.getElementById('lista-desempate');
     const grupos = Store.gruposEmpate();
     bloco.classList.remove('oculto');
@@ -83,14 +84,13 @@
         });
       });
 
-      blocoGrupo.querySelector('[data-salvar]').addEventListener('click', () => {
+      blocoGrupo.querySelector('[data-salvar]').addEventListener('click', async () => {
         const ids = [...ul.querySelectorAll('li')].map(li => li.dataset.id);
         const justificativa = blocoGrupo.querySelector('[data-justificativa]').value;
         try {
-          Store.definirDesempate(ids, ids, justificativa);
+          await Store.definirDesempate(ids, ids, justificativa);
           UI.toast('Desempate registrado.');
-          montarRanking();
-          montarDesempate();
+          atualizarTela();
         } catch (erro) {
           UI.toast(erro.message, 'erro');
         }
@@ -99,10 +99,12 @@
   }
 
   function atualizarTela() {
+    UI.montarNavegacao();
     montarRanking();
     montarDesempate();
   }
 
   Store.aoAtualizar(atualizarTela);
-  atualizarTela();
+  Store.pronto().then(atualizarTela);
+  window.addEventListener('revellion:sessao-expirada', atualizarTela);
 })();

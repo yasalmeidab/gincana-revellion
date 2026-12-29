@@ -1,433 +1,176 @@
-# Sistema de Pontuação — Gincana de Fim de Ano em Família
+# Gincana Revellion
 
-Sistema web para gerenciar a gincana familiar: cadastro de participantes, registro de resultados dos jogos, cálculo de pontuações, ranking ao vivo, painel administrativo e histórico completo.
+Sistema de pontuação da gincana de fim de ano em família: ranking ao vivo, participantes, brincadeiras, painel administrativo e avisos do top 5 no WhatsApp.
 
-O site funciona de duas formas:
-
-- **Com o servidor local (`servidor.py`)**: os dados ficam salvos no computador e todos os aparelhos conectados à mesma rede Wi-Fi veem as mesmas informações em tempo real. É o modo necessário para os avisos automáticos no WhatsApp.
-- **Sem o servidor (site estático, GitHub Pages ou arquivo local)**: os dados ficam apenas no navegador de cada aparelho (`localStorage`), sem sincronização e sem WhatsApp.
-
-## Sumário
-
-- [1. Objetivo](#1-objetivo)
-- [2. Identidade Visual](#2-identidade-visual)
-- [3. Cadastro de Participantes](#3-cadastro-de-participantes)
-- [4. Jogos e Pontuação](#4-jogos-e-pontuação)
-- [5. Regras Gerais de Pontuação](#5-regras-gerais-de-pontuação)
-- [6. Painel Administrativo](#6-painel-administrativo)
-- [7. Ranking](#7-ranking)
-- [8. Página Inicial e Divulgação do Pódio](#8-página-inicial-e-divulgação-do-pódio)
-- [9. Servidor local — dados compartilhados](#9-servidor-local--dados-compartilhados)
-- [10. Avisos de ranking no WhatsApp](#10-avisos-de-ranking-no-whatsapp)
+O site é **100% estático** (HTML, CSS e JavaScript puro, sem build), publicado pelo **GitHub Pages** a partir da pasta `pontuacao/`. Os dados compartilhados, o login do administrador, as regras de pontuação e o agendamento do WhatsApp ficam no **Supabase** (plano gratuito).
 
 ---
 
-## 1. Objetivo
+## Arquitetura
 
-Desenvolver um sistema web para gerenciar a gincana familiar, permitindo cadastrar participantes, registrar resultados dos jogos, calcular pontuações, acompanhar o ranking e consultar o histórico completo.
+```
+Navegador (GitHub Pages / pontuacao)
+   │  supabase-js (CDN) + chave publishable
+   ▼
+Supabase
+   ├── Postgres + RLS + funções SQL (ranking, histórico, RPCs administrativas)
+   ├── Auth (login do administrador por e-mail e senha)
+   ├── Realtime + polling (atualização das telas)
+   ├── Edge Function `whatsapp` (CallMeBot)
+   └── pg_cron + pg_net → chama a função `whatsapp` a cada minuto
+```
 
-O vencedor geral será o participante que terminar a competição com a maior quantidade de pontos individuais.
-
-O sistema deverá funcionar em computadores e celulares, com uma interface moderna, intuitiva e responsiva.
-
----
-
-## 2. Identidade Visual
-
-Utilizar o arquivo **`img1revellion.png`** como referência principal para a identidade visual do sistema.
-
-Seguir como referência:
-
-- Paleta de cores (grafite, rosa, amarelo e ciano).
-- Combinações de cores.
-- Estilo gráfico e faixas triangulares decorativas.
-- Tipografia (Anton e Poppins).
-- Elementos decorativos.
-- Clima visual e estética geral.
-
-A identidade visual deverá ser consistente em todas as páginas: início, ranking, participantes, jogos e painel administrativo.
-
-Não utilizar uma paleta aleatória ou um tema genérico. As cores complementares deverão harmonizar com a imagem de referência.
-
-Garantir contraste e legibilidade em textos, botões e tabelas.
-
-> **IMPORTANTE:** o arquivo `img1revellion.png` deverá estar disponível no repositório do projeto, mantendo exatamente esse nome.
+- Não existe mais servidor local, túnel nem computador ligado: a versão antiga em Python (`servidor.py`) foi retirada do projeto e permanece apenas no histórico do Git.
+- A chave `publishable` do Supabase é pública por natureza (pode ficar no front-end). Ela só permite leitura dos dados públicos e chamadas às RPCs, que validam se quem está chamando é o administrador autenticado.
+- **Nunca** coloque no repositório ou no front-end: senha do banco, chave `service_role`/secret do Supabase ou a chave do CallMeBot.
 
 ---
 
-## 3. Cadastro de Participantes
+## Estrutura do repositório
 
-O sistema deverá começar com os seguintes participantes:
-
-| Participante | Categoria |
-|---|---|
-| Alice | Criança |
-| Aldeir | Adulto |
-| Ana | Adulto |
-| Ana Cláudia | Adulto |
-| Augusto | Criança |
-| Aurora | Criança |
-| Cláudio | Adulto |
-| Denise | Adulto |
-| Ene | Adulto |
-| Gesiel | Adulto |
-| Gilberto | Adulto |
-| Guilherme | Adulto |
-| Gustavo | Adulto |
-| Hugo | Adulto |
-| Luciana | Adulto |
-| Natália | Adulto |
-| Neia | Adulto |
-| Oseas | Adulto |
-| Queila | Adulto |
-| Robson | Adulto |
-| Stephanny | Adulto |
-| Suliane | Adulto |
-| Théo | Criança |
-| Uderson | Adulto |
-| William | Adulto |
-| Yasmin | Adulto |
-| Zefinha | Adulto |
-
-**Total:** 27 participantes, sendo 23 adultos e 4 crianças.
-
-### Regras do cadastro
-
-- Todo participante começa com 0 pontos.
-- Cada participante deverá possuir um identificador único.
-- Os nomes deverão aparecer em ordem alfabética nas telas de cadastro e seleção.
-- Não permitir cadastros duplicados.
-- O administrador poderá adicionar, editar ou desativar participantes.
-- Cada participante deverá possuir nome, categoria e pontuação atual.
-- Participantes desativados continuarão aparecendo no histórico, mas não poderão participar de novas movimentações.
+| Caminho | Conteúdo |
+| --- | --- |
+| `pontuacao/` | Site estático publicado no GitHub Pages (HTML, CSS, JS e imagens). |
+| `pontuacao/js/dados.js` | Camada de dados (`Store`): Supabase Auth, leitura do estado público e chamadas às RPCs. |
+| `pontuacao/js/pagina-*.js` | Controllers de cada página. |
+| `pontuacao/js/ui.js`, `formularios-jogos.js`, `jogos.js` | Interface compartilhada e catálogo/formulários de brincadeiras. |
+| `supabase/migrations/001_schema.sql` | Schema, RLS, funções (ranking, RPCs), seed de 27 participantes e 12 brincadeiras, Realtime e agendamento `pg_cron`. |
+| `supabase/functions/whatsapp/index.ts` | Edge Function que envia o top 5 e a mensagem de teste pelo CallMeBot. |
+| `supabase/config.toml` | Configuração da função (`verify_jwt = false`). |
+| `.github/workflows/pages.yml` | Deploy automático da pasta `pontuacao/` no GitHub Pages a cada push em `main`. |
 
 ---
 
-## 4. Jogos e Pontuação
+## Configuração única no Supabase
 
-> Os pontos de participação são **ACUMULATIVOS**: deverão ser somados aos pontos obtidos por colocação ou desempenho.
+Projeto atual: `https://ejgcuyucbbftsehvpafj.supabase.co`.
 
-### 4.1. Dança das Cadeiras
+### 1. Criar o usuário administrador no Auth
 
-| Item | Pontos |
-|---|---:|
-| Participação | 5 |
-| 1º lugar | 50 |
-| 2º lugar | 25 |
-| 3º lugar | 15 |
+1. No painel do Supabase, abra **Authentication → Users → Add user → Create new user**.
+2. E-mail: `yasmin.a.bernardes@gmail.com` (ou o e-mail que será usado no login).
+3. Defina uma senha forte e marque **Auto Confirm User** (o cadastro público já está desativado; não é preciso habilitar signup).
+4. Se usar outro e-mail, ajuste também a função `public.eh_admin()` e o `ADMIN_EMAIL` da Edge Function, ou cadastre o usuário na tabela `public.admins`.
 
-### 4.2. Tirar as Bexigas da Barriga sem as Mãos
+> A senha é gerenciada pelo Supabase Auth. Ela pode ser alterada depois no próprio painel administrativo do site (**Configurações → Alterar senha do administrador**) ou em **Authentication → Users**. Ela nunca fica visível no site.
 
-A maioria dos participantes será composta por homens.
+### 2. Aplicar o SQL
 
-Pessoas que não participarem poderão apostar em um participante.
+1. No painel do Supabase, abra **SQL Editor → New query**.
+2. Copie todo o conteúdo de `supabase/migrations/001_schema.sql`, cole e clique em **Run**.
+3. O script cria/atualiza:
+   - tabelas `participantes`, `jogos`, `lancamentos`, `config`, `admins` (privada) e `whatsapp_config` (privada);
+   - RLS: leitura pública apenas de participantes, jogos, lançamentos e configurações (sem dados privados); nenhuma escrita direta pelo cliente;
+   - funções RPC administrativas (`admin_*`), a função pública `estado_publico()` e o ranking oficial `ranking()`;
+   - seed com os **27 participantes** e as **12 brincadeiras**;
+   - registro do e-mail do administrador na tabela `admins` (se o usuário já existir no Auth);
+   - publicação Realtime das tabelas públicas;
+   - job `pg_cron` `revellion-whatsapp`, que chama a Edge Function `whatsapp` a cada minuto.
 
-| Item | Pontos |
-|---|---:|
-| Participação | 5 |
-| 1º lugar | 50 |
-| 2º lugar | 25 |
-| 3º lugar | 15 |
+O script pode ser reaplicado sem duplicar participantes, jogos ou configurações (ele não apaga lançamentos existentes). Ele **não** restaura nem sobrescreve dados já lançados.
 
-- O sistema deverá permitir registrar quem apostou em cada participante.
-- A pontuação das apostas deverá ser configurável pelo administrador, pois o valor ainda precisa ser definido.
+> Observação: o e-mail do administrador é reconhecido por `public.admins`. Se o usuário do Auth for criado depois do SQL, rode novamente o trecho final de `admins` do script **ou** apenas faça login no site com o e-mail `yasmin.a.bernardes@gmail.com` — a função `eh_admin()` também aceita esse e-mail enquanto a tabela `admins` estiver vazia.
 
-### 4.3. Torta na Cara
+### 3. Publicar a Edge Function do WhatsApp
 
-| Item | Pontos |
-|---|---:|
-| Participação | 10 |
-| Cada resposta correta | 10 |
+**Opção A — pelo painel (sem instalar nada):**
 
-O administrador registra os acertos e o sistema calcula a pontuação.
+1. Abra **Edge Functions → Deploy a new function** (ou selecione a função existente).
+2. Nome: `whatsapp`.
+3. Cole o conteúdo de `supabase/functions/whatsapp/index.ts` e publique.
+4. Em **Edge Functions → whatsapp → Settings**, desative **Enforce JWT verification** (*Verify JWT* / *JWT verification*). Isso é necessário porque:
+   - o agendador `pg_cron` chama a função usando a chave publishable (que não é um JWT de usuário);
+   - a ação `teste` valida por conta própria se o token recebido pertence ao administrador.
+5. A chave do CallMeBot é salva pelo próprio painel do site e fica guardada na tabela privada `whatsapp_config`, sem nunca ser devolvida ao navegador (o painel mostra apenas se já existe uma chave salva). Opcionalmente, você pode definir o segredo `CALLMEBOT_API_KEY` em **Edge Functions → Manage secrets**; se existir, ele tem prioridade sobre a chave salva no banco (mesmo assim, informe uma chave no painel para conseguir ativar o envio automático).
 
-### 4.4. Responda Antes da Bexiga Estourar
+**Opção B — pela CLI (a partir da raiz do repositório, com Docker/Supabase CLI instalados):**
 
-| Item | Pontos |
-|---|---:|
-| Participação | 10 |
-| Cada resposta correta | 10 |
+```bash
+supabase login
+supabase link --project-ref ejgcuyucbbftsehvpafj
+supabase functions deploy whatsapp --no-verify-jwt
+```
 
-O administrador registra os acertos e o sistema calcula a pontuação.
+O `supabase/config.toml` já define `verify_jwt = false` para a função `whatsapp`.
 
-### 4.5. Acerte o Panetone no Quadrado
+### 4. Conferir o agendador
 
-| Item | Pontos |
-|---|---:|
-| Participação | 5 |
-| 1º lugar | 70 |
-| Muito perto | 15 |
-
-### 4.6. Karaokê
-
-- Melhor dupla: **50 pontos** para cada integrante.
-- O sistema deverá permitir cadastrar os dois integrantes da dupla vencedora.
-
-### 4.7. Paredão da Louça
-
-- A pessoa sorteada recebe **25 pontos**.
-
-### 4.8. Bozó
-
-Pode ser disputado individualmente ou em duplas.
-
-| Item | Pontos |
-|---|---:|
-| 1º lugar | 50 |
-| 2º lugar | 25 |
-| 3º lugar | 15 |
-
-- Em duplas, cada integrante recebe a pontuação definida para a colocação da equipe.
-
-### 4.9. Desafio da Batida
-
-- Quem acertar recebe **30 pontos**.
-- A dinâmica exata deverá ser configurada ou descrita pelo administrador antes do registro dos resultados.
-
-### 4.10. Bingo
-
-Premiações em pontos:
-
-| Categoria | Pontos |
-|---|---:|
-| Primeiro bingo completo | 50 |
-| Primeira cartela com linha vertical | 25 |
-| Primeira cartela com linha horizontal | 25 |
-| Primeira cartela com linha cruzada | 25 |
-
-Regras:
-
-- Cada participante poderá receber apenas uma premiação de pontuação no bingo.
-- Depois de receber uma premiação, não poderá ganhar outra categoria de pontos no mesmo bingo.
-- O sistema deverá impedir automaticamente uma segunda premiação para a mesma pessoa.
-- Prêmios materiais deverão ser registrados separadamente dos pontos.
-
-### 4.11. Campeonato de Vôlei
-
-| Item | Pontos |
-|---|---:|
-| 1º lugar | 100 |
-| 2º lugar | 50 |
-
-- Quem não participar poderá apostar em um dos times.
-- Quem apostar no time vencedor recebe **50 pontos**, equivalentes à metade da pontuação do primeiro lugar.
-- Quem apostar no time perdedor não recebe pontos pela aposta.
-- O sistema deverá permitir cadastrar times, integrantes e apostas.
-
-### 4.12. Chupa o Pirulito, Cheira o Limão
-
-| Item | Pontos |
-|---|---:|
-| Participação | 10 |
-| 1º lugar | 50 |
-| 2º lugar | 25 |
-| 3º lugar | 15 |
+1. Abra **Integrations → Cron** (ou rode `select * from cron.job;` no SQL Editor) e confira o job `revellion-whatsapp` com a expressão `* * * * *`.
+2. A cada minuto o job faz um POST para `https://ejgcuyucbbftsehvpafj.supabase.co/functions/v1/whatsapp` com `{"acao":"verificar"}`.
+3. A própria função decide se deve enviar: só envia se o envio automático estiver ativo, se hoje for a data configurada, se estiver fora do horário de silêncio e se já passou o intervalo desde a última tentativa/envio. Fora dessas condições a chamada é barata e não envia nada.
+4. Para ver o histórico das chamadas: `select * from cron.job_run_details order by start_time desc limit 10;` e, para as respostas HTTP do `pg_net`: `select * from net._http_response order by created desc limit 10;`.
 
 ---
 
-## 5. Regras Gerais de Pontuação
+## Como usar o WhatsApp (CallMeBot)
 
-- Pontos de participação são somados aos pontos de colocação.
-- Pontos por respostas corretas são somados ao saldo existente.
-- Pontos de apostas, quando aplicáveis, são registrados separadamente e adicionados ao saldo.
-- O participante poderá acumular pontos em diferentes jogos.
-- Todo lançamento deverá estar associado a um participante ou equipe.
-- Correções administrativas exigem justificativa.
-- Cada lançamento deverá gerar um registro no histórico.
-- O sistema deverá evitar lançamentos duplicados acidentais.
+1. Ative o CallMeBot no seu WhatsApp: envie a mensagem `I allow callmebot to send me messages` para o número **+34 644 51 95 23**. O bot responde com a sua chave de API.
+2. No site, entre no **Admin → Configurações → Avisos de ranking no WhatsApp**.
+3. Informe:
+   - telefone no formato DDI + DDD + número, só dígitos (ex.: `5564999999999`);
+   - chave da API do CallMeBot (deixe em branco para manter a chave já salva);
+   - data do envio (padrão: próximo 1º de janeiro, ex.: `2027-01-01`), intervalo em minutos (padrão: `90`, aceito entre 10 e 1440) e horário de silêncio (padrão: `00:00`–`08:00`; início igual ao fim desativa o silêncio);
+   - marque **Ativar envios no dia** e salve.
+4. Use **Enviar mensagem de teste** para confirmar que o telefone e a chave funcionam.
+5. No dia configurado, a mensagem enviada contém o top 5 do ranking (🥇🥈🥉 + 4º e 5º) com data/hora de atualização, no fuso de Brasília (`America/Sao_Paulo`).
+6. Alterar a data zera o histórico de última tentativa/envio e o status. Desativar o envio automático interrompe os envios sem apagar a configuração.
 
----
-
-## 6. Painel Administrativo
-
-O painel administrativo (`admin.html`) exige autenticação própria com palavra-chave e permite:
-
-- Visualizar participantes, categorias e pontuações.
-- Adicionar, editar e desativar participantes.
-- Registrar resultados dos jogos.
-- Adicionar ou corrigir pontos, sempre com justificativa.
-- Adicionar brincadeiras (jogos), eliminar brincadeiras existentes e restaurar o catálogo padrão.
-- Consultar o histórico global e individual.
-- Encerrar a competição.
-- Alterar a palavra-chave administrativa (armazenada com hash PBKDF2-SHA256, nunca em texto puro).
-- Definir e registrar decisões de desempate.
-- Controlar a divulgação animada do pódio.
-- Configurar os avisos automáticos de ranking no WhatsApp (data, intervalo, horário de silêncio, telefone e chave do CallMeBot), com botão de mensagem de teste.
-
-As ações administrativas importantes deverão ser registradas com data, horário e identificação do administrador.
-
-No primeiro acesso com o servidor local, o painel pede para criar a palavra-chave administrativa.
-
-### Esqueci a palavra-chave administrativa
-
-A palavra-chave é guardada apenas como hash (não é possível "ver" a atual). Para redefinir, com acesso ao computador do servidor:
-
-1. Feche a janela preta do servidor (`iniciar-servidor.bat`).
-2. Dê duplo clique em **`redefinir-senha.bat`**.
-3. Digite a nova palavra-chave (mínimo 6 caracteres) ou pressione **Enter** para usar `backinblack`.
-4. Abra o servidor novamente e entre no painel com a nova palavra-chave.
-
-Pelo Prompt de Comando: `py servidor.py --redefinir-senha "novasenha"` (ou `py servidor.py --redefinir-senha`, sem valor, para digitar duas vezes com confirmação). A redefinição não apaga pontos, participantes, brincadeiras nem configurações do WhatsApp.
+> O plano gratuito do Supabase **pausa o projeto após 1 semana sem atividade**. Com o projeto pausado o site e o agendador param; basta restaurar o projeto no painel do Supabase. Perto da virada do ano, faça login no site ou no painel para manter o projeto ativo.
 
 ---
 
-## 7. Ranking
+## Segurança e permissões
 
-O painel de ranking deverá ser uma tabela simples com **exatamente duas colunas**:
-
-**JOGADOR | PONTOS**
-
-Exemplo:
-
-| Jogador | Pontos |
-|---|---:|
-| Participante A | 120 |
-| Participante B | 95 |
-| Participante C | 70 |
-
-Regras:
-
-- Ordenar automaticamente do maior número de pontos para o menor.
-- Atualizar a tabela sempre que houver alteração válida na pontuação (com o servidor local, em todos os aparelhos em poucos segundos).
-- Exibir os nomes reais, sem efeito glitch ou censura, tanto nas páginas públicas quanto no painel administrativo.
-- Destacar visualmente os três primeiros colocados.
-- Não adicionar colunas de categoria, posição ou outras informações à tabela principal.
-- Em caso de empate, o administrador decide a classificação e registra a justificativa.
-- A tabela deverá ser legível em telas pequenas e possuir adaptação responsiva.
+- **Somente leitura pública:** `participantes`, `jogos`, `lancamentos` e `config` têm política de `SELECT` para `anon`/`authenticated`. Não há política nem `INSERT/UPDATE/DELETE` para esses papéis; toda escrita passa por RPCs `security definer`.
+- **Administração:** cada RPC `admin_*` chama `exigir_admin()`, que valida o usuário do Supabase Auth contra `public.admins` (ou o e-mail administrador padrão enquanto `admins` estiver vazio). As permissões de execução são revogadas de `public`/`anon`.
+- **Dados privados:** `admins` e `whatsapp_config` têm RLS habilitada, sem políticas e sem privilégios para `anon`/`authenticated`. A coluna `chave_api` nunca é devolvida pelas RPCs (o painel só recebe `temChave`). O Edge Function usa a chave `service_role` apenas no servidor.
+- **Chave publishable no front-end:** pode ser pública; sem uma sessão administrativa válida ela só lê o estado público (`estado_publico`) e recebe erro em qualquer ação administrativa.
+- **Cadastro público desabilitado** no Supabase Auth; somente o usuário administrador criado no painel consegue entrar.
+- **Backup:** o plano gratuito não tem backup automático. Exporte periodicamente em **Admin → Configurações → Baixar backup** (JSON com configuração, participantes, lançamentos e jogos) e guarde o arquivo em local seguro. **Importar backup** substitui os dados atuais e **Restaurar dados iniciais** volta ao seed original.
 
 ---
 
-## 8. Página Inicial e Divulgação do Pódio
+## Regras do sistema
 
-- A página inicial mostra uma prévia do ranking com os nomes reais dos participantes (destaque para o top 3), sem efeito glitch.
-- Números gerais da gincana: participantes ativos, pontos distribuídos e brincadeiras.
-- **Animação de divulgação do pódio**: revela os três primeiros colocados da pontuação total, nesta ordem:
-  1. Primeiro, o 3º lugar.
-  2. Depois, o 2º lugar.
-  3. Por último, o 1º lugar.
-- O botão do pódio só é liberado para os visitantes depois que o administrador libera o pódio no painel.
-
----
-
-## 9. Servidor local — dados compartilhados
-
-O `servidor.py` serve o site da pasta `pontuacao/` e guarda os dados em `dados/dados.json`, para que celular, tablet e computador vejam a mesma pontuação.
-
-### 9.1. O que é preciso no computador (Windows)
-
-1. Instalar o **Python 3** (https://www.python.org/downloads/), marcando na primeira tela a opção **“Add Python to PATH”**.
-2. Manter na mesma pasta os arquivos `servidor.py`, `iniciar-servidor.bat` e a pasta `pontuacao/`.
-
-### 9.2. Ligar o servidor
-
-1. Dê **duplo clique em `iniciar-servidor.bat`**.
-2. Vai abrir uma janela preta com o endereço do site, por exemplo:
-   - `http://localhost:8080/` (neste computador)
-   - `http://192.168.0.10:8080/` (na rede local)
-   - `http://192.168.0.10:8080/admin.html` (painel administrativo)
-3. **Deixe essa janela aberta** enquanto a gincana estiver rodando. Para desligar, feche a janela ou aperte `Ctrl+C`.
-4. Se a porta 8080 estiver ocupada, abra o Prompt de Comando na pasta do projeto e rode:
-   `py servidor.py --porta 8090` (ou edite o atalho para `iniciar-servidor.bat --porta 8090`).
-
-### 9.3. Descobrir o IP do computador
-
-1. No menu Iniciar, digite `cmd` e abra o **Prompt de Comando**.
-2. Digite `ipconfig` e aperte Enter.
-3. Anote o **Endereço IPv4** do adaptador de rede que está em uso (algo como `192.168.0.10`).
-4. O próprio `servidor.py` também mostra esse endereço ao iniciar.
-
-### 9.4. Liberar o firewall do Windows
-
-Na primeira vez que o servidor abrir, o Windows pode perguntar se deve permitir o acesso à rede. Marque **Redes privadas** e clique em **Permitir acesso**. Se a janela não aparecer:
-
-1. Abra **Firewall do Windows Defender** → **Permitir um aplicativo ou recurso pelo Firewall do Windows Defender**.
-2. Clique em **Alterar configurações** → **Permitir outro aplicativo…**
-3. Selecione o Python (ou o `servidor.py`) e marque **Privada**.
-
-### 9.5. Acessar pelo celular/tablet
-
-1. Conecte o celular/tablet no **mesmo Wi-Fi** do computador.
-2. Abra o navegador e digite `http://IP-DO-PC:8080/` (ex.: `http://192.168.0.10:8080/`).
-3. Para o painel administrativo: `http://IP-DO-PC:8080/admin.html`.
-
-### 9.6. Como os dados sincronizam
-
-- Toda alteração feita no painel administrativo é enviada ao servidor na hora e gravada em `dados/dados.json`.
-- Os demais aparelhos consultam o servidor a cada ~3 segundos (e ao voltar para a aba), então o ranking e as páginas atualizam sozinhos.
-- Se duas pessoas editarem ao mesmo tempo, o servidor avisa que os dados mudaram em outro aparelho e recarrega o estado mais recente.
-- Ao reiniciar o computador ou o servidor, tudo continua salvo em `dados/dados.json`.
-- **Backup:** copie a pasta `dados/` (ou só o `dados.json`) de vez em quando. O servidor mantém ainda uma cópia automática em `dados/dados.json.bak`.
-- Essa pasta `dados/` não vai para o GitHub (contém o hash da senha e a chave do WhatsApp). O GitHub Pages continua funcionando apenas como site estático, em modo local por aparelho, sem sincronização e sem WhatsApp.
-
-### 9.7. Testes e logs (opcional)
-
-- `py servidor.py --help` mostra as opções (`--porta`, `--host`, `--dados`).
-- Para ver cada requisição no console: defina a variável de ambiente `REVELLION_LOG=1`.
-
-### 9.8. Acessar de fora de casa (outra rede, 4G, viagem)
-
-O acesso normal (`http://IP-DO-PC:8080`) só funciona na mesma rede Wi-Fi. Para deixar o computador em casa ligado e acessar de outro lugar, o PC precisa continuar **ligado, com internet e sem dormir**, e é preciso criar um caminho até ele. A forma mais fácil é um túnel gratuito do Cloudflare (não precisa mexer no roteador nem ter IP fixo).
-
-#### Opção A — Túnel Cloudflare (mais fácil, recomendada)
-
-1. No computador de casa, dê duplo clique em **`iniciar-tunel.bat`**.
-   - Na primeira vez ele baixa automaticamente o `cloudflared` para a pasta `ferramentas/`. Se o download falhar, baixe manualmente o `cloudflared-windows-amd64.exe` em https://github.com/cloudflare/cloudflared/releases/latest, salve em `ferramentas\cloudflared.exe` e rode o `.bat` de novo.
-2. Na janela preta vai aparecer um endereço parecido com `https://alguma-coisa-trycloudflare.com`.
-   - Site: `https://alguma-coisa-trycloudflare.com/`
-   - Painel admin: `https://alguma-coisa-trycloudflare.com/admin.html`
-3. Deixe essa janela aberta (e o PC ligado) enquanto estiver fora. **Feche a janela para encerrar o acesso.**
-4. Abra o link no celular/notebook em qualquer lugar (inclusive no 4G). Os dados continuam sendo os mesmos de casa, salvos em `dados/dados.json`; o WhatsApp automático também continua funcionando.
-5. **Atenção:** o endereço do túnel rápido muda cada vez que o `.bat` é aberto. Se quiser um endereço fixo, use a Opção B (Tailscale) ou crie um túnel nomeado do Cloudflare com domínio próprio (mais avançado).
-6. O site fica acessível pela internet, então use uma palavra-chave administrativa difícil de adivinhar e não divulgue o link do admin (o endereço aleatório já é difícil de descobrir).
-7. Se o Windows dormir, o acesso cai. Desative a suspensão automática nas configurações de energia do PC.
-
-No Prompt de Comando, o equivalente é: `py servidor.py` (em uma janela) e `ferramentas\cloudflared.exe tunnel --url http://127.0.0.1:8080` (em outra).
-
-#### Opção B — Tailscale (endereço fixo e privado, sem expor na internet)
-
-1. Crie uma conta gratuita em https://tailscale.com e instale o Tailscale no computador de casa.
-2. Instale também o Tailscale no celular/notebook que vai acessar de fora e entre com a mesma conta.
-3. No computador, rode normalmente o `iniciar-servidor.bat`.
-4. No celular/notebook, abra o endereço do PC da rede Tailscale (começa com `100.`, ex.: `http://100.64.0.10:8080/` para o site e `http://100.64.0.10:8080/admin.html` para o admin).
-5. Só aparelhos da sua conta Tailscale conseguem acessar; o IP não muda e não é preciso abrir portas no roteador. O servidor precisa continuar ligado em casa.
-
-#### Opção C — Liberar direto no roteador (não recomendado)
-
-Fazer redirecionamento de porta no roteador (porta 8080 para o IP local do PC) só funciona se a operadora fornecer IP público de verdade — muitas conexões usam CGNAT e não funcionam. Além disso o acesso seria por `http://` sem criptografia, inadequado para usar pela internet. Prefira a Opção A ou B.
+- Só participantes **ativos** aparecem no ranking e podem receber pontos.
+- Ranking: maior pontuação primeiro. Em caso de empate:
+  1. se existir uma decisão de desempate registrada para o grupo exato de empatados (`config.desempates["id1|id2|..."].ordem`), vale essa ordem;
+  2. caso contrário, ordem alfabética do nome (ignorando acentos e maiúsculas).
+- Toda decisão de desempate exige justificativa (mínimo 5 caracteres) e a ordem deve conter exatamente os participantes empatados.
+- Lançamentos de jogo são agrupados por `eventoId`, ignoram itens com 0 pontos e não podem deixar saldo negativo. Lançamentos idênticos (mesma assinatura) pedem confirmação antes de repetir.
+- Correções administrativas (`ajuste`) exigem justificativa (mínimo 3 caracteres), pontos diferentes de zero e saldo final não negativo.
+- Competição encerrada bloqueia lançamentos e correções (mas não bloqueia configurações, participantes, desempate ou backup).
+- Novas brincadeiras: modo `colocacao` (participação + 1º/2º/3º) ou `livre` (pontos fixos para selecionados); ids são slugs únicos.
+- Histórico global aceita filtro por tipo e busca sem acento por nome, jogo, motivo ou administrador.
 
 ---
 
-## 10. Avisos de ranking no WhatsApp
+## Desenvolvimento local
 
-No dia configurado (padrão: **1º de janeiro**, ex.: `2027-01-01`), o servidor envia automaticamente para o WhatsApp do administrador uma mensagem com o **top 5 do ranking**, em intervalos regulares (padrão: **a cada 90 minutos**), sem enviar durante a madrugada (padrão: silêncio das **00:00 às 08:00**). Todos esses valores podem ser alterados no painel administrativo.
+Não há build. Para testar localmente, sirva a pasta `pontuacao/` com qualquer servidor estático, por exemplo:
 
-### 10.1. Ativar o CallMeBot (uma vez, no celular do administrador)
+```bash
+cd pontuacao
+py -3 -m http.server 5500
+```
 
-1. Salve nos contatos o número **+34 644 51 95 23** (CallMeBot).
-2. Abra o WhatsApp e envie para esse contato a mensagem:
-   `I allow callmebot to send me messages`
-3. Aguarde a resposta: o CallMeBot envia uma **API key** (uma sequência de letras e números). Guarde essa chave.
-4. Se depois de alguns minutos não chegar a resposta, envie novamente `I allow callmebot to send me messages` e aguarde até ~2 minutos.
+Depois abra `http://localhost:5500`. O site conversa diretamente com o Supabase já configurado (o mesmo projeto de produção). Não use `file://` para testar o login, pois o Supabase Auth precisa de uma origem HTTP(S).
 
-### 10.2. Configurar no painel administrativo
+Para atualizar o site publicado, basta fazer push na branch `main`; o GitHub Actions publica a pasta `pontuacao/`.
 
-1. Abra `admin.html` (pelo servidor: `http://IP-DO-PC:8080/admin.html`) e entre com a palavra-chave.
-2. Vá na aba **Configurações** → seção **Avisos do WhatsApp**.
-3. Preencha:
-   - **Telefone**: número com DDI + DDD + número, só dígitos (ex.: `5564999999999`).
-   - **Chave da API do CallMeBot**: cole a chave recebida no WhatsApp.
-   - **Data do envio**: padrão `01/01/2027` (o dia em que os avisos começam).
-   - **Intervalo entre mensagens (minutos)**: padrão `90` (mínimo 10, máximo 1440).
-   - **Silêncio — início / fim**: padrão `00:00` e `08:00`. Exemplo para só enviar das 08:00 às 23:00: início `23:00`, fim `08:00`. Início igual ao fim = sem silêncio.
-   - Marque **Ativar envio automático**.
-4. Clique em **Salvar configurações do WhatsApp**.
-5. Clique em **Enviar mensagem de teste** para confirmar que chega no seu WhatsApp. O status (último envio, último erro) aparece logo abaixo.
+---
 
-### 10.3. Como funciona o envio automático
+## Solução de problemas
 
-- O servidor verifica a cada 15 segundos se está na data configurada, fora do horário de silêncio e se já passou o intervalo desde a última tentativa; se estiver tudo certo, envia o top 5 (🥇🥈🥉 + 4º e 5º) com data e hora.
-- Para os avisos funcionarem no dia, o **computador precisa estar ligado, com internet, e o `servidor.py` aberto** (evite que o PC durma).
-- A chave do CallMeBot fica gravada somente no `dados/dados.json` do servidor; ela não aparece no site nem no `/api/estado`.
-- Se o envio falhar (internet fora, chave inválida etc.), o erro fica registrado no painel e o servidor tenta de novo depois do intervalo; os horários de tentativa são salvos no `dados.json`, evitando mensagens duplicadas mesmo se o servidor reiniciar.
-- Para mudar o dia, basta alterar a data no painel; os horários de tentativa são reiniciados.
-- Sem o servidor (GitHub Pages), a seção do WhatsApp aparece desabilitada com um aviso, pois o navegador não pode enviar mensagens sozinho.
+- **“Não foi possível carregar os dados”** — verifique a internet, se o projeto do Supabase não está pausado e se o SQL foi aplicado no projeto correto (`ejgcuyucbbftsehvpafj`).
+- **Login diz “E-mail ou senha incorretos” ou “E-mail ainda não confirmado”** — confira o usuário em **Authentication → Users** e se ele está confirmado (Auto Confirm).
+- **Login diz “Esta conta não tem permissão de administrador”** — o usuário existe no Auth, mas o e-mail não corresponde ao administrador configurado; ajuste `public.admins`/`eh_admin()`.
+- **Mensagem de teste falha com “função indisponível”** — a Edge Function `whatsapp` não foi publicada ou está com JWT obrigatório; publique-a e desative **Enforce JWT verification**.
+- **Mensagem de teste retorna erro do CallMeBot** — confira telefone (DDI + DDD + número, só dígitos), se a chave foi copiada corretamente e se você autorizou o CallMeBot no WhatsApp.
+- **O envio automático não acontece** — confira no painel se está ativo, a data, o intervalo, o silêncio e o status; no SQL Editor veja `cron.job` e `net._http_response`.
+
+---
+
+## Identidade visual
+
+O layout segue a referência visual da gincana (paleta neon sobre fundo escuro, tipografia Anton/Poppins, cartões e detalhes em rosa, amarelo e ciano). Os arquivos de estilo ficam em `pontuacao/css/estilo.css` e a imagem de referência em `pontuacao/img1revellion.png`.

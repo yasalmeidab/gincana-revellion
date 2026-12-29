@@ -7,20 +7,16 @@
   const Store = window.Store;
   const UI = window.UI;
 
-  UI.montarNavegacao();
-
-  const admin = Store.sessaoAtiva();
   const corpo = document.getElementById('corpo-participantes');
   const busca = document.getElementById('busca');
   const filtro = document.getElementById('filtro-categoria');
   const botaoNovo = document.getElementById('btn-novo');
 
-  if (admin) {
-    botaoNovo.classList.remove('oculto');
-    document.getElementById('col-acoes').classList.remove('oculto');
-  }
-
   function renderizar() {
+    const admin = Store.sessaoAtiva();
+    botaoNovo.classList.toggle('oculto', !admin);
+    document.getElementById('col-acoes').classList.toggle('oculto', !admin);
+
     const termo = busca.value.trim().toLowerCase();
     const categoria = filtro.value;
     let lista = Store.listarParticipantes();
@@ -63,13 +59,12 @@
         editar.addEventListener('click', () => abrirEdicao(participante));
       }
       if (alternar) {
-        alternar.addEventListener('click', () => {
+        alternar.addEventListener('click', async () => {
           const acao = participante.ativo ? 'desativar' : 'reativar';
           if (!window.confirm('Deseja ' + acao + ' ' + participante.nome + '?')) return;
           try {
-            Store.definirAtivo(participante.id, !participante.ativo);
+            await Store.definirAtivo(participante.id, !participante.ativo);
             UI.toast('Participante ' + (participante.ativo ? 'desativado' : 'reativado') + '.');
-            renderizar();
           } catch (erro) {
             UI.toast(erro.message, 'erro');
           }
@@ -99,12 +94,11 @@
       subtitulo: participante.nome,
       html: formularioParticipante(participante),
       textoConfirmar: 'Salvar',
-      aoConfirmar: corpoModal => {
+      aoConfirmar: async corpoModal => {
         const nome = corpoModal.querySelector('#nome-participante').value;
         const categoria = corpoModal.querySelector('#categoria-participante').value;
-        Store.editarParticipante(participante.id, { nome, categoria });
+        await Store.editarParticipante(participante.id, { nome, categoria });
         UI.toast('Participante atualizado.');
-        renderizar();
         return true;
       }
     });
@@ -116,12 +110,11 @@
       subtitulo: 'Cadastro manual pelo administrador',
       html: formularioParticipante(null),
       textoConfirmar: 'Cadastrar',
-      aoConfirmar: corpoModal => {
+      aoConfirmar: async corpoModal => {
         const nome = corpoModal.querySelector('#nome-participante').value;
         const categoria = corpoModal.querySelector('#categoria-participante').value;
-        Store.adicionarParticipante(nome, categoria);
+        await Store.adicionarParticipante(nome, categoria);
         UI.toast('Participante cadastrado.');
-        renderizar();
         return true;
       }
     });
@@ -129,7 +122,13 @@
 
   busca.addEventListener('input', renderizar);
   filtro.addEventListener('change', renderizar);
-  Store.aoAtualizar(renderizar);
-
-  renderizar();
+  Store.aoAtualizar(() => {
+    UI.montarNavegacao();
+    renderizar();
+  });
+  window.addEventListener('revellion:sessao-expirada', renderizar);
+  Store.pronto().then(() => {
+    UI.montarNavegacao();
+    renderizar();
+  });
 })();
