@@ -364,6 +364,37 @@ Na primeira vez que o servidor abrir, o Windows pode perguntar se deve permitir 
 - `py servidor.py --help` mostra as opções (`--porta`, `--host`, `--dados`).
 - Para ver cada requisição no console: defina a variável de ambiente `REVELLION_LOG=1`.
 
+### 9.8. Acessar de fora de casa (outra rede, 4G, viagem)
+
+O acesso normal (`http://IP-DO-PC:8080`) só funciona na mesma rede Wi-Fi. Para deixar o computador em casa ligado e acessar de outro lugar, o PC precisa continuar **ligado, com internet e sem dormir**, e é preciso criar um caminho até ele. A forma mais fácil é um túnel gratuito do Cloudflare (não precisa mexer no roteador nem ter IP fixo).
+
+#### Opção A — Túnel Cloudflare (mais fácil, recomendada)
+
+1. No computador de casa, dê duplo clique em **`iniciar-tunel.bat`**.
+   - Na primeira vez ele baixa automaticamente o `cloudflared` para a pasta `ferramentas/`. Se o download falhar, baixe manualmente o `cloudflared-windows-amd64.exe` em https://github.com/cloudflare/cloudflared/releases/latest, salve em `ferramentas\cloudflared.exe` e rode o `.bat` de novo.
+2. Na janela preta vai aparecer um endereço parecido com `https://alguma-coisa-trycloudflare.com`.
+   - Site: `https://alguma-coisa-trycloudflare.com/`
+   - Painel admin: `https://alguma-coisa-trycloudflare.com/admin.html`
+3. Deixe essa janela aberta (e o PC ligado) enquanto estiver fora. **Feche a janela para encerrar o acesso.**
+4. Abra o link no celular/notebook em qualquer lugar (inclusive no 4G). Os dados continuam sendo os mesmos de casa, salvos em `dados/dados.json`; o WhatsApp automático também continua funcionando.
+5. **Atenção:** o endereço do túnel rápido muda cada vez que o `.bat` é aberto. Se quiser um endereço fixo, use a Opção B (Tailscale) ou crie um túnel nomeado do Cloudflare com domínio próprio (mais avançado).
+6. O site fica acessível pela internet, então use uma palavra-chave administrativa difícil de adivinhar e não divulgue o link do admin (o endereço aleatório já é difícil de descobrir).
+7. Se o Windows dormir, o acesso cai. Desative a suspensão automática nas configurações de energia do PC.
+
+No Prompt de Comando, o equivalente é: `py servidor.py` (em uma janela) e `ferramentas\cloudflared.exe tunnel --url http://127.0.0.1:8080` (em outra).
+
+#### Opção B — Tailscale (endereço fixo e privado, sem expor na internet)
+
+1. Crie uma conta gratuita em https://tailscale.com e instale o Tailscale no computador de casa.
+2. Instale também o Tailscale no celular/notebook que vai acessar de fora e entre com a mesma conta.
+3. No computador, rode normalmente o `iniciar-servidor.bat`.
+4. No celular/notebook, abra o endereço do PC da rede Tailscale (começa com `100.`, ex.: `http://100.64.0.10:8080/` para o site e `http://100.64.0.10:8080/admin.html` para o admin).
+5. Só aparelhos da sua conta Tailscale conseguem acessar; o IP não muda e não é preciso abrir portas no roteador. O servidor precisa continuar ligado em casa.
+
+#### Opção C — Liberar direto no roteador (não recomendado)
+
+Fazer redirecionamento de porta no roteador (porta 8080 para o IP local do PC) só funciona se a operadora fornecer IP público de verdade — muitas conexões usam CGNAT e não funcionam. Além disso o acesso seria por `http://` sem criptografia, inadequado para usar pela internet. Prefira a Opção A ou B.
+
 ---
 
 ## 10. Avisos de ranking no WhatsApp
