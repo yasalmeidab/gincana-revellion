@@ -11,11 +11,8 @@
     { id: 'ranking', rotulo: 'Ranking', arquivo: 'ranking.html' },
     { id: 'participantes', rotulo: 'Participantes', arquivo: 'participantes.html' },
     { id: 'jogos', rotulo: 'Jogos', arquivo: 'jogos.html' },
-    { id: 'transferencias', rotulo: 'Transferências', arquivo: 'transferencias.html' },
     { id: 'admin', rotulo: 'Admin', arquivo: 'admin.html' }
   ];
-
-  const GLITCH = '!<>-_\\/[]{}=+*^?#$%&@0123456789ABCDEFGHXYZ';
 
   function esc(valor) {
     return String(valor === null || valor === undefined ? '' : valor).replace(/[&<>"']/g, c => ({
@@ -189,23 +186,6 @@
 
   /* ------------------------------ efeitos ------------------------------ */
 
-  function aplicarGlitch(elemento) {
-    const real = elemento.dataset.nome || elemento.textContent || '';
-    if (!real) return;
-    function quadro() {
-      let saida = '';
-      for (let i = 0; i < real.length; i++) {
-        const caractere = real[i];
-        if (caractere === ' ') { saida += ' '; continue; }
-        saida += Math.random() < 0.12 ? caractere : GLITCH[Math.floor(Math.random() * GLITCH.length)];
-      }
-      elemento.textContent = saida;
-    }
-    quadro();
-    const intervalo = setInterval(quadro, 90 + Math.random() * 120);
-    elemento._intervaloGlitch = intervalo;
-  }
-
   function confete(alvo, quantidade) {
     const cores = ['#ff2d9b', '#ffd400', '#22c8ff', '#ffffff'];
     for (let i = 0; i < (quantidade || 60); i++) {
@@ -249,7 +229,7 @@
 
   global.UI = {
     esc, pontos, dataHora, dataCurta, categoriaRotulo, espera,
-    toast, modal, montarNavegacao, aplicarGlitch, confete,
+    toast, modal, montarNavegacao, confete,
     opcoesParticipantes, exigirLogin, baixarArquivo
   };
 })(typeof window !== 'undefined' ? window : globalThis);

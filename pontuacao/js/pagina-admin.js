@@ -26,6 +26,8 @@
         preencherAjuste();
         atualizarPainel();
         atualizarConfigUI();
+        preencherWhatsapp();
+        atualizarWhatsappStatus();
         renderizarJogos();
       }
       return;
@@ -68,7 +70,7 @@
 
     conteudo.innerHTML =
       '<h2 class="bloco__titulo" style="margin-bottom:8px">Entrar no painel</h2>' +
-      '<p class="bloco__nota" style="margin-bottom:18px">Informe a palavra-chave administrativa para registrar resultados, liberar o ranking e gerenciar as brincadeiras.</p>' +
+      '<p class="bloco__nota" style="margin-bottom:18px">Informe a palavra-chave administrativa para registrar pontos, gerenciar as brincadeiras, configurar os avisos do WhatsApp e ajustar a gincana.</p>' +
       '<form id="form-login">' +
         '<div class="campo" style="max-width:340px">' +
           '<label class="campo__rotulo" for="login-senha">Palavra-chave</label>' +
@@ -96,11 +98,11 @@
   function iniciarPainel() {
     montarNumeros();
     prepararAjuste();
-    montarTransferencias();
     iniciarJogos();
     iniciarHistorico();
     montarDesempate();
     iniciarConfig();
+    iniciarWhatsapp();
     ligarAbas();
   }
 
@@ -110,8 +112,7 @@
       { valor: UI.pontos(stats.ativos), rotulo: 'Ativos' },
       { valor: UI.pontos(stats.inativos), rotulo: 'Desativados' },
       { valor: UI.pontos(stats.pontosEmCirculacao), rotulo: 'Pontos em circulação' },
-      { valor: UI.pontos(stats.lancamentos), rotulo: 'Lançamentos' },
-      { valor: UI.pontos(stats.transferencias), rotulo: 'Transferências' }
+      { valor: UI.pontos(stats.lancamentos), rotulo: 'Lançamentos' }
     ];
     document.getElementById('painel-numeros').innerHTML = dados.map(item =>
       '<div class="numero"><div class="numero__valor">' + item.valor + '</div><div class="numero__rotulo">' + item.rotulo + '</div></div>'
@@ -163,36 +164,12 @@
         evento.target.reset();
         preencherAjuste();
         montarNumeros();
-        renderizarRankingAdmin();
+        montarDesempate();
         renderizarHistorico();
       } catch (erro) {
         UI.toast(erro.message, 'erro');
       }
     });
-  }
-
-  /* ------------------------------ transferências ------------------------------ */
-
-  function montarTransferencias() {
-    const lista = Store.listarTransferencias();
-    const alvo = document.getElementById('lista-transferencias');
-    const nota = document.getElementById('nota-transferencias');
-    if (nota) nota.textContent = lista.length + ' transferência(s) registrada(s)';
-
-    if (!lista.length) {
-      alvo.innerHTML = '<div class="dica">Nenhuma transferência realizada ainda. As transferências liberadas pela palavra-chave aparecem aqui.</div>';
-      return;
-    }
-
-    alvo.innerHTML = lista.map(t =>
-      '<div class="item-lista" data-id="' + UI.esc(t.id) + '">' +
-        '<div class="item-lista__info">' +
-          '<strong>' + UI.esc(t.remetenteNome) + '</strong> (' + UI.categoriaRotulo(t.remetenteCategoria) + ') → <strong>' + UI.esc(t.destinatarioNome) + '</strong><br>' +
-          'Enviado ' + UI.pontos(t.valor) + ' pts · taxa ' + UI.pontos(t.taxa) + ' pts · recebeu ' + UI.pontos(t.liquido) + ' pts · ' + UI.dataHora(t.criadaEm) +
-        '</div>' +
-        '<span class="tag tag--' + UI.esc(t.status) + '">' + UI.esc(t.status) + '</span>' +
-      '</div>'
-    ).join('');
   }
 
   /* ------------------------------ brincadeiras ------------------------------ */
@@ -441,12 +418,8 @@
     statusPodio.textContent = cfg.podioLiberado ? 'Pódio liberado na página inicial' : 'Pódio oculto na página inicial';
     botaoPodio.textContent = cfg.podioLiberado ? 'Ocultar pódio' : 'Liberar pódio';
 
-    const statusRanking = document.getElementById('status-ranking');
-    const botaoRanking = document.getElementById('btn-ranking');
-    if (statusRanking) statusRanking.textContent = cfg.rankingLiberado ? 'Ranking total liberado ao público' : 'Ranking total bloqueado ao público';
-    if (botaoRanking) botaoRanking.textContent = cfg.rankingLiberado ? 'Bloquear ranking' : 'Liberar ranking';
-
-    document.getElementById('apostas-bexigas').value = cfg.apostas.bexigas;
+    const campoApostas = document.getElementById('apostas-bexigas');
+    if (document.activeElement !== campoApostas) campoApostas.value = cfg.apostas.bexigas;
   }
 
   function iniciarConfig() {
@@ -457,7 +430,7 @@
 
     botaoCompeticao.addEventListener('click', () => {
       const encerrar = !Store.obterConfig().competicaoEncerrada;
-      if (encerrar && !window.confirm('Encerrar a competição? Novos lançamentos e transferências serão bloqueados.')) return;
+      if (encerrar && !window.confirm('Encerrar a competição? Novos lançamentos serão bloqueados.')) return;
       try {
         Store.atualizarConfig({ competicaoEncerrada: encerrar });
         UI.toast(encerrar ? 'Competição encerrada.' : 'Competição reaberta.');
@@ -474,18 +447,6 @@
         const liberar = !Store.obterConfig().podioLiberado;
         Store.atualizarConfig({ podioLiberado: liberar });
         UI.toast(liberar ? 'Pódio liberado na página inicial.' : 'Pódio ocultado na página inicial.');
-        atualizarConfigUI();
-        renderizarHistorico();
-      } catch (erro) {
-        UI.toast(erro.message, 'erro');
-      }
-    });
-
-    document.getElementById('btn-ranking').addEventListener('click', () => {
-      try {
-        const liberar = !Store.obterConfig().rankingLiberado;
-        Store.atualizarConfig({ rankingLiberado: liberar });
-        UI.toast(liberar ? 'Ranking total liberado para o público.' : 'Ranking total bloqueado para o público.', liberar ? 'ok' : 'aviso');
         atualizarConfigUI();
         renderizarHistorico();
       } catch (erro) {
@@ -548,7 +509,7 @@
     });
 
     document.getElementById('btn-restaurar').addEventListener('click', () => {
-      if (!window.confirm('Restaurar os dados iniciais? Todos os lançamentos e transferências serão apagados.')) return;
+      if (!window.confirm('Restaurar os dados iniciais? Todos os lançamentos serão apagados.')) return;
       if (!window.confirm('Confirmar novamente: essa ação não pode ser desfeita.')) return;
       try {
         Store.restaurarInicial();
@@ -560,12 +521,119 @@
     });
   }
 
+  /* ------------------------------ WhatsApp ------------------------------ */
+
+  function preencherWhatsapp() {
+    const cfg = Store.obterConfig();
+    const w = cfg.whatsapp || {};
+    document.getElementById('whatsapp-telefone').value = w.telefone || '';
+    const campoChave = document.getElementById('whatsapp-chave');
+    campoChave.value = '';
+    campoChave.placeholder = w.temChave ? 'Chave salva · deixe em branco para manter' : 'Cole aqui a chave do CallMeBot';
+    document.getElementById('whatsapp-data').value = w.data || '';
+    document.getElementById('whatsapp-intervalo').value = w.intervaloMin || 90;
+    document.getElementById('whatsapp-silencio-inicio').value = w.silencioInicio || '00:00';
+    document.getElementById('whatsapp-silencio-fim').value = w.silencioFim || '08:00';
+    document.getElementById('whatsapp-ativo').checked = !!w.ativo;
+  }
+
+  function atualizarWhatsappStatus() {
+    const form = document.getElementById('form-whatsapp');
+    if (!form) return;
+    const cfg = Store.obterConfig();
+    const w = cfg.whatsapp || {};
+    const local = Store.modo() !== 'servidor';
+    const aviso = document.getElementById('whatsapp-aviso-local');
+    if (aviso) aviso.classList.toggle('oculto', !local);
+    form.querySelectorAll('input, button').forEach(elemento => { elemento.disabled = local; });
+    const status = document.getElementById('status-whatsapp');
+    if (!status) return;
+    if (local) {
+      status.textContent = 'Modo local: os envios automáticos só funcionam com o servidor do computador ligado.';
+      return;
+    }
+    const partes = [];
+    partes.push(w.ativo ? 'Envio automático ativado' : 'Envio automático desativado');
+    if (w.data) partes.push('data ' + String(w.data).split('-').reverse().join('/'));
+    partes.push('a cada ' + (w.intervaloMin || 90) + ' min');
+    partes.push('silêncio ' + (w.silencioInicio || '00:00') + '–' + (w.silencioFim || '08:00'));
+    let texto = partes.join(' · ');
+    if (w.ultimoEnvioISO) texto += ' · último envio: ' + UI.dataHora(w.ultimoEnvioISO);
+    if (w.ultimoErro) texto += ' · último erro: ' + w.ultimoErro;
+    else if (w.ultimoStatus) texto += ' · ' + w.ultimoStatus;
+    status.textContent = texto;
+  }
+
+  function iniciarWhatsapp() {
+    const form = document.getElementById('form-whatsapp');
+    if (!form) return;
+    preencherWhatsapp();
+    atualizarWhatsappStatus();
+
+    form.addEventListener('submit', async evento => {
+      evento.preventDefault();
+      const dados = {
+        ativo: document.getElementById('whatsapp-ativo').checked,
+        telefone: document.getElementById('whatsapp-telefone').value,
+        data: document.getElementById('whatsapp-data').value,
+        intervaloMin: Number(document.getElementById('whatsapp-intervalo').value),
+        silencioInicio: document.getElementById('whatsapp-silencio-inicio').value,
+        silencioFim: document.getElementById('whatsapp-silencio-fim').value
+      };
+      const chave = document.getElementById('whatsapp-chave').value.trim();
+      if (chave) dados.chaveApi = chave;
+      try {
+        await Store.configurarWhatsapp(dados);
+        UI.toast('Configurações do WhatsApp salvas.');
+        preencherWhatsapp();
+        atualizarWhatsappStatus();
+        renderizarHistorico();
+      } catch (erro) {
+        UI.toast(erro.message, 'erro');
+      }
+    });
+
+    document.getElementById('btn-testar-whatsapp').addEventListener('click', async () => {
+      const botao = document.getElementById('btn-testar-whatsapp');
+      botao.disabled = true;
+      const rotulo = botao.textContent;
+      botao.textContent = 'Enviando...';
+      try {
+        const resp = await Store.testarWhatsapp();
+        atualizarWhatsappStatus();
+        if (resp && resp.ok) UI.toast('Mensagem de teste enviada para o WhatsApp.');
+        else UI.toast('Falha no envio: ' + ((resp && resp.erro) || (resp && resp.whatsapp && resp.whatsapp.ultimoErro) || 'erro desconhecido'), 'erro');
+      } catch (erro) {
+        UI.toast(erro.message, 'erro');
+      } finally {
+        botao.disabled = false;
+        botao.textContent = rotulo;
+      }
+    });
+  }
+
   function atualizarPainel() {
     montarNumeros();
-    montarTransferencias();
     renderizarHistorico();
     montarDesempate();
   }
+
+  window.addEventListener('revellion:sessao-expirada', () => {
+    UI.toast('Sessão administrativa expirada. Entre novamente.', 'aviso');
+    UI.montarNavegacao();
+    montarAcesso();
+  });
+
+  Store.aoAtualizar(() => {
+    if (!Store.sessaoAtiva()) return;
+    montarNumeros();
+    preencherAjuste();
+    renderizarJogos();
+    renderizarHistorico();
+    montarDesempate();
+    atualizarConfigUI();
+    atualizarWhatsappStatus();
+  });
 
   montarAcesso();
 })();

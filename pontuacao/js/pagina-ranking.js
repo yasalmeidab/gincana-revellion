@@ -9,60 +9,22 @@
 
   UI.montarNavegacao();
 
-  let intervalosGlitch = [];
-
-  function limparGlitch() {
-    intervalosGlitch.forEach(intervalo => clearInterval(intervalo));
-    intervalosGlitch = [];
-  }
-
   function montarRanking() {
     const ranking = Store.listarRanking();
     const corpo = document.getElementById('ranking-corpo');
-    const aviso = document.getElementById('aviso-ranking');
-    const liberado = Store.sessaoAtiva() || Store.obterConfig().rankingLiberado;
-
-    limparGlitch();
-
-    if (aviso) {
-      if (liberado) {
-        aviso.classList.add('oculto');
-        aviso.innerHTML = '';
-      } else {
-        aviso.classList.remove('oculto');
-        aviso.innerHTML = '<strong>Ranking total bloqueado.</strong> O administrador ainda não liberou a classificação completa. ' +
-          'Os nomes ficam protegidos até a liberação do ranking.';
-      }
-    }
 
     if (!ranking.length) {
       corpo.innerHTML = '<tr><td colspan="2" class="tabela__vazio">Nenhum participante ativo no ranking.</td></tr>';
       return;
     }
 
-    if (liberado) {
-      corpo.innerHTML = ranking.map((p, indice) => {
-        const classe = indice < 3 ? ' class="pos-' + (indice + 1) + '"' : '';
-        return '<tr' + classe + '>' +
-          '<td>' + UI.esc(p.nome) + '</td>' +
-          '<td class="num pontos">' + UI.pontos(p.pontos) + '</td>' +
-        '</tr>';
-      }).join('');
-      return;
-    }
-
-    corpo.innerHTML = ranking.map(p =>
-      '<tr>' +
-        '<td><span class="nome-glitch" data-nome="' + UI.esc(p.nome) + '" aria-hidden="true">' + UI.esc(p.nome) + '</span>' +
-          '<span class="sr-apenas">Nome protegido até a liberação do ranking</span></td>' +
+    corpo.innerHTML = ranking.map((p, indice) => {
+      const classe = indice < 3 ? ' class="pos-' + (indice + 1) + '"' : '';
+      return '<tr' + classe + '>' +
+        '<td>' + UI.esc(p.nome) + '</td>' +
         '<td class="num pontos">' + UI.pontos(p.pontos) + '</td>' +
-      '</tr>'
-    ).join('');
-
-    corpo.querySelectorAll('.nome-glitch').forEach(elemento => {
-      UI.aplicarGlitch(elemento);
-      if (elemento._intervaloGlitch) intervalosGlitch.push(elemento._intervaloGlitch);
-    });
+      '</tr>';
+    }).join('');
   }
 
   /* ------------------------------ desempate (admin) ------------------------------ */
@@ -136,6 +98,11 @@
     });
   }
 
-  montarRanking();
-  montarDesempate();
+  function atualizarTela() {
+    montarRanking();
+    montarDesempate();
+  }
+
+  Store.aoAtualizar(atualizarTela);
+  atualizarTela();
 })();

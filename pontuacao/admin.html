@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Painel administrativo · Gincana Revellion</title>
-  <meta name="description" content="Painel administrativo da gincana: pontos, transferências, histórico e configurações.">
+  <meta name="description" content="Painel administrativo da gincana: pontos, brincadeiras, histórico e configurações.">
   <meta name="theme-color" content="#2a2a2a">
   <link rel="icon" href="img1revellion.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@
   <main class="container">
     <header class="cabecalho">
       <h1 class="cabecalho__titulo titulo-neon">Painel</h1>
-      <p class="cabecalho__texto">Registro de resultados, correções com justificativa, transferências liberadas por palavra-chave, brincadeiras e configurações da gincana.</p>
+      <p class="cabecalho__texto">Registro de resultados, correções com justificativa, brincadeiras, avisos do WhatsApp e configurações da gincana.</p>
     </header>
 
     <section class="bloco" id="acesso">
@@ -30,7 +30,6 @@
 
       <div class="abas" role="tablist" aria-label="Seções do painel">
         <button class="aba ativa" type="button" data-aba="pontos" role="tab">Pontos</button>
-        <button class="aba" type="button" data-aba="transferencias" role="tab">Transferências</button>
         <button class="aba" type="button" data-aba="jogos" role="tab">Brincadeiras</button>
         <button class="aba" type="button" data-aba="historico" role="tab">Histórico</button>
         <button class="aba" type="button" data-aba="desempate" role="tab">Ranking e desempate</button>
@@ -64,18 +63,6 @@
           Para registrar resultados dos jogos, abra a página <a href="jogos.html">Jogos</a>.
           Para editar ou desativar participantes, abra <a href="participantes.html">Participantes</a>.
         </div>
-      </section>
-
-      <section class="bloco oculto" data-painel="transferencias">
-        <header class="bloco__topo">
-          <h2 class="bloco__titulo">Transferências realizadas</h2>
-          <span class="bloco__nota" id="nota-transferencias"></span>
-        </header>
-        <div class="dica" style="margin-bottom:14px">
-          As transferências são liberadas na hora pela palavra-chave administrativa na página
-          <a href="transferencias.html">Transferências</a>, sem fila de aprovação. Aqui fica o registro para conferência.
-        </div>
-        <div class="lista-simples" id="lista-transferencias"></div>
       </section>
 
       <section class="bloco oculto" data-painel="jogos">
@@ -155,7 +142,6 @@
             <option value="">Todos os tipos</option>
             <option value="jogo">Jogos</option>
             <option value="ajuste">Correções</option>
-            <option value="transferencia">Transferências</option>
             <option value="desempate">Desempate</option>
             <option value="participante">Participantes</option>
             <option value="sistema">Sistema</option>
@@ -223,13 +209,6 @@
             </div>
           </div>
 
-          <div class="campo">
-            <span class="campo__rotulo">Ranking total (página pública)</span>
-            <div class="item-lista">
-              <span class="item-lista__info" id="status-ranking">—</span>
-              <button class="btn btn--mini" type="button" id="btn-ranking">—</button>
-            </div>
-          </div>
         </div>
 
         <form id="form-apostas" style="margin-top:8px">
@@ -265,6 +244,57 @@
 
         <hr style="border:0;border-top:1px solid var(--linha);margin:24px 0">
 
+        <form id="form-whatsapp">
+          <h3 style="margin-bottom:8px">Avisos de ranking no WhatsApp</h3>
+          <p class="campo__dica" style="margin-bottom:16px">
+            No dia do ano novo, envia uma mensagem com o top 5 do ranking para o seu WhatsApp,
+            em intervalos regulares e sem enviar durante a madrugada.
+          </p>
+          <div id="whatsapp-aviso-local" class="dica dica--aviso oculto" style="margin-bottom:16px">
+            Disponível quando o site está rodando pelo servidor local (iniciar-servidor.bat).
+          </div>
+          <div class="grade-4">
+            <div class="campo">
+              <label class="campo__rotulo" for="whatsapp-telefone">Telefone (DDI + DDD + número)</label>
+              <input type="tel" id="whatsapp-telefone" inputmode="numeric" placeholder="Ex.: 5564999999999">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="whatsapp-chave">Chave da API do CallMeBot</label>
+              <input type="password" id="whatsapp-chave" autocomplete="off" placeholder="Deixe em branco para manter">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="whatsapp-data">Data do envio</label>
+              <input type="date" id="whatsapp-data">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="whatsapp-intervalo">Intervalo (minutos)</label>
+              <input type="number" id="whatsapp-intervalo" min="10" max="1440" step="1" value="90">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="whatsapp-silencio-inicio">Início do silêncio (madrugada)</label>
+              <input type="time" id="whatsapp-silencio-inicio" value="00:00">
+            </div>
+            <div class="campo">
+              <label class="campo__rotulo" for="whatsapp-silencio-fim">Fim do silêncio</label>
+              <input type="time" id="whatsapp-silencio-fim" value="08:00">
+            </div>
+            <div class="campo">
+              <span class="campo__rotulo">Envio automático</span>
+              <label class="check"><input type="checkbox" id="whatsapp-ativo"> <span>Ativar envios no dia</span></label>
+            </div>
+          </div>
+          <p class="campo__dica" style="margin-bottom:12px">
+            Canal usado: CallMeBot (api.callmebot.com). A chave fica guardada apenas no servidor e não aparece nas páginas públicas.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn--mini" type="submit" id="btn-salvar-whatsapp">Salvar configurações do WhatsApp</button>
+            <button class="btn btn--fantasma btn--mini" type="button" id="btn-testar-whatsapp">Enviar mensagem de teste</button>
+          </div>
+          <p class="campo__dica" id="status-whatsapp" style="margin-top:12px"></p>
+        </form>
+
+        <hr style="border:0;border-top:1px solid var(--linha);margin:24px 0">
+
         <h3 style="margin-bottom:12px">Backup dos dados</h3>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           <button class="btn btn--fantasma btn--mini" type="button" id="btn-backup">Baixar backup</button>
@@ -272,7 +302,10 @@
           <button class="btn btn--perigo btn--mini" type="button" id="btn-restaurar">Restaurar dados iniciais</button>
           <input type="file" id="arquivo-backup" accept="application/json" class="oculto">
         </div>
-        <p class="campo__dica" style="margin-top:10px">Os dados ficam salvos neste navegador. O backup permite migrar ou recuperar as informações.</p>
+        <p class="campo__dica" style="margin-top:10px">
+          Com o servidor local ligado, os dados ficam salvos no computador (pasta <code>dados</code>).
+          O backup gera uma cópia extra para guardar.
+        </p>
       </section>
     </section>
   </main>

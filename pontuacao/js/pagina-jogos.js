@@ -11,13 +11,13 @@
   UI.montarNavegacao();
 
   const admin = Store.sessaoAtiva();
-  const encerrada = Store.obterConfig().competicaoEncerrada;
 
   /* ------------------------------ cartões ------------------------------ */
 
   function montarCartoes() {
     const grade = document.getElementById('grade-jogos');
     const jogos = Store.listarJogos();
+    const encerrada = Store.obterConfig().competicaoEncerrada;
     if (!jogos.length) {
       grade.innerHTML = '<div class="dica dica--aviso">Nenhuma brincadeira cadastrada no momento. O administrador pode adicionar brincadeiras no painel.</div>';
       return;
@@ -174,6 +174,11 @@
       '</tr>'
     ).join('');
   }
+
+  Store.aoAtualizar(() => {
+    montarCartoes();
+    listarLancamentos();
+  });
 
   montarCartoes();
   listarLancamentos();

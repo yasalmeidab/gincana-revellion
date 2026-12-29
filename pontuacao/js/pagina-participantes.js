@@ -129,6 +129,7 @@
 
   busca.addEventListener('input', renderizar);
   filtro.addEventListener('change', renderizar);
+  Store.aoAtualizar(renderizar);
 
   renderizar();
 })();

@@ -1,5 +1,9 @@
 /* ============================================================
-   Gincana Revellion — camada de dados (localStorage)
+   Gincana Revellion — camada de dados
+   Funciona em dois modos:
+   - "servidor": dados compartilhados via servidor local (servidor.py)
+   - "local": dados apenas neste navegador (localStorage), quando
+     o site é aberto sem o servidor (arquivo local ou hospedagem estática)
    ============================================================ */
 (function (global) {
   'use strict';
@@ -10,18 +14,21 @@
     instalado: 'revellion:instalado',
     participantes: 'revellion:participantes',
     lancamentos: 'revellion:lancamentos',
-    transferencias: 'revellion:transferencias',
     config: 'revellion:config',
     jogos: 'revellion:jogos',
     sessao: 'revellion:sessao'
   };
 
   const CHAVE_SESSAO = 'revellion:sessao-admin';
+  const CHAVE_TOKEN = 'revellion:token-admin';
+  const CHAVE_REVISAO = 'revellion:revisao';
   const DURACAO_SESSAO = 2 * 60 * 60 * 1000;
+  const API = '/api';
+  const INTERVALO_ATUALIZACAO = 3000;
 
   const CATEGORIAS = {
-    adulto: { rotulo: 'Adulto', taxa: 0.25 },
-    crianca: { rotulo: 'Criança', taxa: 0.20 }
+    adulto: { rotulo: 'Adulto' },
+    crianca: { rotulo: 'Criança' }
   };
 
   const PARTICIPANTES_INICIAIS = [
@@ -33,6 +40,13 @@
     ['Stephanny', 'adulto'], ['Suliane', 'adulto'], ['Théo', 'crianca'], ['Uderson', 'adulto'],
     ['William', 'adulto'], ['Yasmin', 'adulto'], ['Zefinha', 'adulto']
   ];
+
+  let modoServidor = false;
+  let revisaoLocal = 0;
+  let temSenhaServidor = false;
+  let temporizadorPoll = null;
+  let consultaEmAndamento = false;
+  const ouvintesAtualizacao = [];
 
   /* --------------------------- utilidades --------------------------- */
 
@@ -72,10 +86,22 @@
       criadoEm: new Date().toISOString(),
       competicaoEncerrada: false,
       podioLiberado: false,
-      rankingLiberado: false,
       senha: null,
       apostas: { bexigas: 10 },
-      desempates: {}
+      desempates: {},
+      whatsapp: {
+        ativo: false,
+        telefone: '',
+        data: '',
+        silencioInicio: '00:00',
+        silencioFim: '08:00',
+        intervaloMin: 90,
+        temChave: false,
+        ultimaTentativaISO: null,
+        ultimoEnvioISO: null,
+        ultimoStatus: '',
+        ultimoErro: ''
+      }
     };
   }
 
@@ -86,6 +112,7 @@
     const cfg = Object.assign({}, base, salvo);
     cfg.apostas = Object.assign({}, base.apostas, salvo.apostas || {});
     cfg.desempates = salvo.desempates || {};
+    cfg.whatsapp = Object.assign({}, base.whatsapp, salvo.whatsapp || {});
     return cfg;
   }
 
@@ -100,12 +127,192 @@
       .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   }
 
-  function iniciar() {
+  /* --------------------------- servidor local --------------------------- */
+
+  function lerToken() {
+    try { return global.sessionStorage.getItem(CHAVE_TOKEN) || ''; } catch (e) { return ''; }
+  }
+
+  function guardarToken(token) {
+    try {
+      if (token) global.sessionStorage.setItem(CHAVE_TOKEN, token);
+      else global.sessionStorage.removeItem(CHAVE_TOKEN);
+    } catch (e) { /* ignora */ }
+  }
+
+  function guardarRevisaoLocal(revisao) {
+    revisaoLocal = Number(revisao) || 0;
+    try { global.localStorage.setItem(CHAVE_REVISAO, String(revisaoLocal)); } catch (e) { /* ignora */ }
+  }
+
+  function erroDaRequisicao(xhr) {
+    let dados = null;
+    try { dados = JSON.parse(xhr.responseText); } catch (e) { /* resposta não é JSON */ }
+    const mensagem = (dados && dados.erro) ||
+      (xhr.status === 0 ? 'Sem conexão com o servidor local.' : 'Falha de comunicação com o servidor (' + xhr.status + ').');
+    const erro = new Error(mensagem);
+    erro.status = xhr.status;
+    erro.dados = dados;
+    return erro;
+  }
+
+  /* Requisição síncrona: usada para leituras iniciais e gravações administrativas,
+     mantendo as funções síncronas existentes do Store. */
+  function requisicao(metodo, caminho, corpo, comToken) {
+    const xhr = new global.XMLHttpRequest();
+    xhr.open(metodo, API + caminho, false);
+    xhr.setRequestHeader('Accept', 'application/json');
+    if (corpo !== undefined) xhr.setRequestHeader('Content-Type', 'application/json');
+    if (comToken !== false) {
+      const token = lerToken();
+      if (token) xhr.setRequestHeader('X-Admin-Token', token);
+    }
+    xhr.send(corpo !== undefined ? JSON.stringify(corpo) : null);
+    if (xhr.status >= 200 && xhr.status < 300) {
+      if (!xhr.responseText) return null;
+      try { return JSON.parse(xhr.responseText); } catch (e) { return null; }
+    }
+    throw erroDaRequisicao(xhr);
+  }
+
+  async function requisicaoAsync(metodo, caminho, corpo, comToken) {
+    const cabecalhos = { 'Accept': 'application/json' };
+    if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
+    if (comToken) {
+      const token = lerToken();
+      if (token) cabecalhos['X-Admin-Token'] = token;
+    }
+    let resposta;
+    try {
+      resposta = await global.fetch(API + caminho, {
+        method: metodo,
+        headers: cabecalhos,
+        body: corpo !== undefined ? JSON.stringify(corpo) : undefined,
+        cache: 'no-store'
+      });
+    } catch (e) {
+      const erro = new Error('Não foi possível conectar ao servidor. Verifique se o computador está ligado e na mesma rede.');
+      erro.status = 0;
+      throw erro;
+    }
+    let dados = null;
+    try { dados = await resposta.json(); } catch (e) { /* resposta sem JSON */ }
+    if (!resposta.ok) {
+      const erro = new Error((dados && dados.erro) || ('Falha de comunicação com o servidor (' + resposta.status + ').'));
+      erro.status = resposta.status;
+      erro.dados = dados;
+      throw erro;
+    }
+    return dados;
+  }
+
+  function podeUsarServidor() {
+    return typeof global.XMLHttpRequest !== 'undefined' && !!global.location &&
+      /^https?:$/i.test(global.location.protocol) && !!global.location.hostname;
+  }
+
+  function aplicarEstadoServidor(resp) {
+    if (!resp || !resp.estado) return;
+    const estado = resp.estado;
+    guardarRevisaoLocal(resp.revisao);
+    temSenhaServidor = !!estado.temSenha;
+    gravar(CHAVE.participantes, estado.participantes || []);
+    gravar(CHAVE.lancamentos, estado.lancamentos || []);
+    gravar(CHAVE.jogos, estado.jogos || []);
+    gravar(CHAVE.config, estado.config || configPadrao());
+    try {
+      if (global.localStorage.getItem(CHAVE.instalado) === null) {
+        global.localStorage.setItem(CHAVE.instalado, new Date().toISOString());
+      }
+    } catch (e) { /* ignora */ }
+  }
+
+  function carregarEstadoServidor() {
+    const resp = requisicao('GET', '/estado', undefined, false);
+    aplicarEstadoServidor(resp);
+    return resp;
+  }
+
+  function notificarOuvintes() {
+    ouvintesAtualizacao.slice().forEach(fn => {
+      try { fn(); } catch (erro) { console.error('Falha ao atualizar a tela:', erro); }
+    });
+  }
+
+  function aoAtualizar(fn) {
+    if (typeof fn === 'function' && ouvintesAtualizacao.indexOf(fn) < 0) ouvintesAtualizacao.push(fn);
+  }
+
+  async function consultarAlteracoes() {
+    if (!modoServidor || consultaEmAndamento) return;
+    consultaEmAndamento = true;
+    try {
+      const resp = await requisicaoAsync('GET', '/estado', undefined, false);
+      if (resp && Number(resp.revisao) > revisaoLocal) {
+        aplicarEstadoServidor(resp);
+        notificarOuvintes();
+      }
+    } catch (e) {
+      /* servidor momentaneamente indisponível: tenta de novo no próximo ciclo */
+    } finally {
+      consultaEmAndamento = false;
+    }
+  }
+
+  function iniciarPolling() {
+    if (temporizadorPoll) return;
+    temporizadorPoll = global.setInterval(consultarAlteracoes, INTERVALO_ATUALIZACAO);
+    if (typeof global.addEventListener === 'function') {
+      global.addEventListener('focus', consultarAlteracoes);
+    }
+    if (global.document && typeof global.document.addEventListener === 'function') {
+      global.document.addEventListener('visibilitychange', () => {
+        if (!global.document.hidden) consultarAlteracoes();
+      });
+    }
+  }
+
+  function ahSessaoLocal() {
+    try { global.sessionStorage.removeItem(CHAVE_SESSAO); } catch (e) { /* ignora */ }
+    guardarToken('');
+  }
+
+  /* Envia o estado atual para o servidor. Em caso de conflito (outro aparelho
+     alterou antes) ou sessão expirada, recarrega o estado do servidor e avisa. */
+  function commitServidor() {
+    if (!modoServidor) return;
+    const estado = {
+      config: obterConfig(),
+      participantes: ler(CHAVE.participantes, []),
+      lancamentos: ler(CHAVE.lancamentos, []),
+      jogos: listarJogos()
+    };
+    try {
+      const resp = requisicao('PUT', '/estado', { baseRevisao: revisaoLocal, estado }, true);
+      if (resp && typeof resp.revisao === 'number') guardarRevisaoLocal(resp.revisao);
+    } catch (erro) {
+      if (erro.status === 401) {
+        ahSessaoLocal();
+        if (typeof global.dispatchEvent === 'function' && typeof global.CustomEvent === 'function') {
+          global.dispatchEvent(new global.CustomEvent('revellion:sessao-expirada'));
+        }
+      }
+      if (erro.status === 401 || erro.status === 409) {
+        try { carregarEstadoServidor(); } catch (e) { /* mantém estado local */ }
+        global.setTimeout(notificarOuvintes, 0);
+      }
+      throw erro;
+    }
+  }
+
+  /* --------------------------- início --------------------------- */
+
+  function iniciarLocal() {
+    try { global.localStorage.removeItem('revellion:transferencias'); } catch (e) { /* ignora */ }
     const jaInstalado = global.localStorage.getItem(CHAVE.instalado) !== null;
     if (!jaInstalado) {
       gravar(CHAVE.participantes, sementeParticipantes());
       gravar(CHAVE.lancamentos, []);
-      gravar(CHAVE.transferencias, []);
       gravar(CHAVE.config, configPadrao());
       global.localStorage.setItem(CHAVE.instalado, new Date().toISOString());
       return;
@@ -113,7 +320,20 @@
     if (global.localStorage.getItem(CHAVE.config) === null) gravar(CHAVE.config, configPadrao());
     if (global.localStorage.getItem(CHAVE.participantes) === null) gravar(CHAVE.participantes, []);
     if (global.localStorage.getItem(CHAVE.lancamentos) === null) gravar(CHAVE.lancamentos, []);
-    if (global.localStorage.getItem(CHAVE.transferencias) === null) gravar(CHAVE.transferencias, []);
+  }
+
+  function iniciar() {
+    if (podeUsarServidor()) {
+      try {
+        carregarEstadoServidor();
+        modoServidor = true;
+        iniciarPolling();
+        return;
+      } catch (erro) {
+        modoServidor = false;
+      }
+    }
+    iniciarLocal();
   }
 
   /* ------------------------- autenticação ------------------------- */
@@ -138,7 +358,15 @@
   }
 
   function sair() {
-    try { global.sessionStorage.removeItem(CHAVE_SESSAO); } catch (e) { /* ignora */ }
+    if (modoServidor) {
+      const token = lerToken();
+      if (token && typeof global.fetch === 'function') {
+        try {
+          global.fetch(API + '/logout', { method: 'POST', headers: { 'X-Admin-Token': token } }).catch(() => {});
+        } catch (e) { /* ignora */ }
+      }
+    }
+    ahSessaoLocal();
   }
 
   function exigirAdmin() {
@@ -146,17 +374,18 @@
   }
 
   function temSenha() {
+    if (modoServidor) return temSenhaServidor;
     const cfg = obterConfig();
     return !!(cfg.senha && cfg.senha.hash);
   }
 
-  async function verificarSenha(senha) {
-    const cfg = obterConfig();
-    if (!cfg.senha) return false;
-    return Seguranca.conferirCredencial(String(senha || ''), cfg.senha);
-  }
-
   async function entrar(senha) {
+    if (modoServidor) {
+      const resp = await requisicaoAsync('POST', '/login', { senha: String(senha || '') }, false);
+      guardarToken(resp && resp.token);
+      abrirSessao();
+      return true;
+    }
     const cfg = obterConfig();
     if (!cfg.senha) throw new Error('Ainda não existe palavra-chave cadastrada.');
     const ok = await Seguranca.conferirCredencial(String(senha || ''), cfg.senha);
@@ -168,6 +397,17 @@
   async function definirSenha(novaSenha, senhaAtual) {
     novaSenha = String(novaSenha || '');
     if (novaSenha.length < 6) throw new Error('A palavra-chave deve ter pelo menos 6 caracteres.');
+    if (modoServidor) {
+      const resp = await requisicaoAsync('POST', '/senha', {
+        atual: String(senhaAtual || ''),
+        nova: novaSenha
+      }, true);
+      if (resp && resp.token) guardarToken(resp.token);
+      temSenhaServidor = true;
+      try { carregarEstadoServidor(); } catch (e) { /* mantém estado local */ }
+      abrirSessao();
+      return true;
+    }
     const cfg = obterConfig();
     if (cfg.senha) {
       const ok = await Seguranca.conferirCredencial(String(senhaAtual || ''), cfg.senha);
@@ -207,6 +447,7 @@
     lista.push(novo);
     gravar(CHAVE.participantes, lista);
     registrarLog('participante', 'Participante adicionado: ' + nome + ' (' + CATEGORIAS[categoria].rotulo + ').');
+    commitServidor();
     return novo;
   }
 
@@ -228,6 +469,7 @@
     p.categoria = categoria;
     gravar(CHAVE.participantes, lista);
     registrarLog('participante', 'Participante editado: ' + antes + ' → ' + nome + ' (' + CATEGORIAS[categoria].rotulo + ').');
+    commitServidor();
     return p;
   }
 
@@ -239,6 +481,7 @@
     p.ativo = !!ativo;
     gravar(CHAVE.participantes, lista);
     registrarLog('participante', (p.ativo ? 'Participante reativado: ' : 'Participante desativado: ') + p.nome + '.');
+    commitServidor();
     return p;
   }
 
@@ -321,6 +564,7 @@
     if (!aplicados.length) throw new Error('Nenhum ponto para registrar.');
     gravar(CHAVE.participantes, participantes);
     gravar(CHAVE.lancamentos, historico);
+    commitServidor();
     return { eventoId, dataISO, aplicados };
   }
 
@@ -347,175 +591,8 @@
       pontos: valor, motivo: justificativa, admin: 'Administrador', extras: null, assinatura: null
     });
     gravar(CHAVE.lancamentos, historico);
+    commitServidor();
     return { participante: p, saldoAnterior: novoSaldo - valor, saldoNovo: novoSaldo };
-  }
-
-  /* ------------------------- transferências ------------------------- */
-
-  function taxaDaCategoria(categoria) {
-    return (CATEGORIAS[categoria] || CATEGORIAS.adulto).taxa;
-  }
-
-  function calcularTransferencia(categoria, valor) {
-    valor = Math.round(Number(valor) || 0);
-    const percentual = taxaDaCategoria(categoria);
-    const liquido = Math.floor(valor * (1 - percentual));
-    const taxa = valor - liquido;
-    return { percentual, taxa, liquido };
-  }
-
-  function listarTransferencias() {
-    return ler(CHAVE.transferencias, []).slice().sort((a, b) => (b.criadaEm || '').localeCompare(a.criadaEm || ''));
-  }
-
-  function criarTransferencia(dados) {
-    const cfg = obterConfig();
-    if (cfg.competicaoEncerrada) throw new Error('A competição está encerrada. Não é possível solicitar transferências.');
-    const participantes = ler(CHAVE.participantes, []);
-    const remetente = participantes.find(p => p.id === (dados && dados.remetenteId));
-    const destinatario = participantes.find(p => p.id === (dados && dados.destinatarioId));
-    if (!remetente || !destinatario) throw new Error('Selecione remetente e destinatário.');
-    if (remetente.id === destinatario.id) throw new Error('O destinatário deve ser outro participante.');
-    if (!remetente.ativo) throw new Error(remetente.nome + ' está desativado e não pode enviar pontos.');
-    if (!destinatario.ativo) throw new Error(destinatario.nome + ' está desativado e não pode receber pontos.');
-    const valor = Math.round(Number(dados.valor));
-    if (!Number.isFinite(valor) || valor <= 0) throw new Error('Informe uma quantidade de pontos inteira e maior que zero.');
-    if (valor > remetente.pontos) throw new Error('Saldo insuficiente: ' + remetente.nome + ' possui ' + remetente.pontos + ' pontos.');
-    const { percentual, taxa, liquido } = calcularTransferencia(remetente.categoria, valor);
-    const solicitacao = {
-      id: criarId('tr'),
-      remetenteId: remetente.id, remetenteNome: remetente.nome, remetenteCategoria: remetente.categoria,
-      destinatarioId: destinatario.id, destinatarioNome: destinatario.nome, destinatarioCategoria: destinatario.categoria,
-      valor, percentual, taxa, liquido,
-      status: 'pendente', criadaEm: new Date().toISOString(),
-      decididaEm: null, admin: null, justificativa: null
-    };
-    const lista = ler(CHAVE.transferencias, []);
-    lista.push(solicitacao);
-    gravar(CHAVE.transferencias, lista);
-    return solicitacao;
-  }
-
-  function decidirTransferencia(id, status, dados) {
-    exigirAdmin();
-    dados = dados || {};
-    const lista = ler(CHAVE.transferencias, []);
-    const t = lista.find(x => x.id === id);
-    if (!t) throw new Error('Solicitação não encontrada.');
-    if (t.status !== 'pendente') throw new Error('Esta solicitação já foi processada (' + t.status + ').');
-    if (!['aprovada', 'rejeitada', 'cancelada'].includes(status)) throw new Error('Status inválido.');
-
-    if (status === 'aprovada') {
-      const cfg = obterConfig();
-      if (cfg.competicaoEncerrada) throw new Error('A competição está encerrada.');
-      const participantes = ler(CHAVE.participantes, []);
-      const remetente = participantes.find(p => p.id === t.remetenteId);
-      const destinatario = participantes.find(p => p.id === t.destinatarioId);
-      if (!remetente || !destinatario) throw new Error('Participante da transferência não existe mais.');
-      if (!remetente.ativo || !destinatario.ativo) throw new Error('Há participante desativado nesta solicitação. Rejeite-a.');
-      if (remetente.pontos < t.valor) {
-        throw new Error('Saldo insuficiente no momento da aprovação: ' + remetente.nome + ' tem ' + remetente.pontos + ' pontos.');
-      }
-      remetente.pontos -= t.valor;
-      destinatario.pontos += t.liquido;
-      gravar(CHAVE.participantes, participantes);
-
-      const historico = ler(CHAVE.lancamentos, []);
-      const dataISO = new Date().toISOString();
-      historico.push({
-        id: criarId('l'), eventoId: t.id, dataISO, tipo: 'transferencia', jogoId: 'transferencia', jogoNome: 'Transferência de pontos',
-        participanteId: remetente.id, participanteNome: remetente.nome,
-        pontos: -t.valor, motivo: 'Transferência enviada para ' + destinatario.nome + ' (taxa de ' + t.taxa + ' pts retirada de circulação)',
-        admin: dados.admin || 'Administrador', extras: { transferenciaId: t.id, papel: 'remetente', destinatarioId: destinatario.id }, assinatura: null
-      });
-      historico.push({
-        id: criarId('l'), eventoId: t.id, dataISO, tipo: 'transferencia', jogoId: 'transferencia', jogoNome: 'Transferência de pontos',
-        participanteId: destinatario.id, participanteNome: destinatario.nome,
-        pontos: t.liquido, motivo: 'Transferência recebida de ' + remetente.nome + ' (valor líquido após taxa)',
-        admin: dados.admin || 'Administrador', extras: { transferenciaId: t.id, papel: 'destinatario', remetenteId: remetente.id }, assinatura: null
-      });
-      gravar(CHAVE.lancamentos, historico);
-    }
-
-    t.status = status;
-    t.decididaEm = new Date().toISOString();
-    t.admin = dados.admin || 'Administrador';
-    t.justificativa = String(dados.justificativa || '').trim() || null;
-    gravar(CHAVE.transferencias, lista);
-    return t;
-  }
-
-  function cancelarTransferencia(id) {
-    const cfg = obterConfig();
-    const lista = ler(CHAVE.transferencias, []);
-    const t = lista.find(x => x.id === id);
-    if (!t) throw new Error('Solicitação não encontrada.');
-    if (t.status !== 'pendente') throw new Error('Somente solicitações pendentes podem ser canceladas.');
-    t.status = 'cancelada';
-    t.decididaEm = new Date().toISOString();
-    t.admin = cfg.competicaoEncerrada ? 'Sistema' : 'Solicitante';
-    t.justificativa = 'Cancelada antes da análise administrativa.';
-    gravar(CHAVE.transferencias, lista);
-    return t;
-  }
-
-  /* Transferência liberada diretamente pela palavra-chave administrativa,
-     sem fila de aprovação: valida a senha e movimenta os pontos na hora. */
-  async function realizarTransferencia(dados) {
-    dados = dados || {};
-    const cfg = obterConfig();
-    if (cfg.competicaoEncerrada) throw new Error('A competição está encerrada. Não é possível transferir pontos.');
-    if (!cfg.senha) throw new Error('A palavra-chave administrativa ainda não foi definida.');
-    const senha = String(dados.senha || '');
-    if (!senha) throw new Error('Informe a palavra-chave administrativa.');
-    const ok = await Seguranca.conferirCredencial(senha, cfg.senha);
-    if (!ok) throw new Error('Palavra-chave incorreta.');
-
-    const participantes = ler(CHAVE.participantes, []);
-    const remetente = participantes.find(p => p.id === dados.remetenteId);
-    const destinatario = participantes.find(p => p.id === dados.destinatarioId);
-    if (!remetente || !destinatario) throw new Error('Selecione remetente e destinatário.');
-    if (remetente.id === destinatario.id) throw new Error('O destinatário deve ser outro participante.');
-    if (!remetente.ativo) throw new Error(remetente.nome + ' está desativado e não pode enviar pontos.');
-    if (!destinatario.ativo) throw new Error(destinatario.nome + ' está desativado e não pode receber pontos.');
-    const valor = Math.round(Number(dados.valor));
-    if (!Number.isFinite(valor) || valor <= 0) throw new Error('Informe uma quantidade de pontos inteira e maior que zero.');
-    if (valor > remetente.pontos) throw new Error('Saldo insuficiente: ' + remetente.nome + ' possui ' + remetente.pontos + ' pontos.');
-
-    const { percentual, taxa, liquido } = calcularTransferencia(remetente.categoria, valor);
-    const dataISO = new Date().toISOString();
-    const transferencia = {
-      id: criarId('tr'),
-      remetenteId: remetente.id, remetenteNome: remetente.nome, remetenteCategoria: remetente.categoria,
-      destinatarioId: destinatario.id, destinatarioNome: destinatario.nome, destinatarioCategoria: destinatario.categoria,
-      valor, percentual, taxa, liquido,
-      status: 'aprovada', criadaEm: dataISO, decididaEm: dataISO,
-      admin: 'Administrador (palavra-chave)', justificativa: 'Liberada por palavra-chave administrativa.'
-    };
-
-    remetente.pontos -= valor;
-    destinatario.pontos += liquido;
-    gravar(CHAVE.participantes, participantes);
-
-    const historico = ler(CHAVE.lancamentos, []);
-    historico.push({
-      id: criarId('l'), eventoId: transferencia.id, dataISO, tipo: 'transferencia', jogoId: 'transferencia', jogoNome: 'Transferência de pontos',
-      participanteId: remetente.id, participanteNome: remetente.nome,
-      pontos: -valor, motivo: 'Transferência enviada para ' + destinatario.nome + ' (taxa de ' + taxa + ' pts retirada de circulação)',
-      admin: transferencia.admin, extras: { transferenciaId: transferencia.id, papel: 'remetente', destinatarioId: destinatario.id }, assinatura: null
-    });
-    historico.push({
-      id: criarId('l'), eventoId: transferencia.id, dataISO, tipo: 'transferencia', jogoId: 'transferencia', jogoNome: 'Transferência de pontos',
-      participanteId: destinatario.id, participanteNome: destinatario.nome,
-      pontos: liquido, motivo: 'Transferência recebida de ' + remetente.nome + ' (valor líquido após taxa)',
-      admin: transferencia.admin, extras: { transferenciaId: transferencia.id, papel: 'destinatario', remetenteId: remetente.id }, assinatura: null
-    });
-    gravar(CHAVE.lancamentos, historico);
-
-    const lista = ler(CHAVE.transferencias, []);
-    lista.push(transferencia);
-    gravar(CHAVE.transferencias, lista);
-    return transferencia;
   }
 
   /* ------------------------- jogos (brincadeiras) ------------------------- */
@@ -596,6 +673,7 @@
     lista.push(jogo);
     gravar(CHAVE.jogos, lista);
     registrarLog('jogo', 'Brincadeira adicionada: ' + nome + ' (' + resumo + ').');
+    commitServidor();
     return jogo;
   }
 
@@ -607,15 +685,16 @@
     const [removido] = lista.splice(indice, 1);
     gravar(CHAVE.jogos, lista);
     registrarLog('jogo', 'Brincadeira removida: ' + removido.nome + '.');
+    commitServidor();
     return removido;
   }
 
   function restaurarJogos() {
     exigirAdmin();
-    try { global.localStorage.removeItem(CHAVE.jogos); } catch (e) { /* ignora */ }
     const lista = sementeJogos();
     gravar(CHAVE.jogos, lista);
     registrarLog('jogo', 'Catálogo padrão de brincadeiras restaurado (' + lista.length + ' jogos).');
+    commitServidor();
     return lista;
   }
 
@@ -685,6 +764,7 @@
     salvarConfig(cfg);
     const nomes = ordem.map(id => (buscarParticipante(id) || {}).nome || id).join(' > ');
     registrarLog('desempate', 'Critério de desempate definido para ' + ids.length + ' participantes: ' + nomes + '. Justificativa: ' + justificativa);
+    commitServidor();
     return cfg.desempates[chave];
   }
 
@@ -700,7 +780,6 @@
       cfg.apostas.bexigas = Math.round(alteracoes.apostasBexigas);
     }
     if (typeof alteracoes.podioLiberado === 'boolean') cfg.podioLiberado = alteracoes.podioLiberado;
-    if (typeof alteracoes.rankingLiberado === 'boolean') cfg.rankingLiberado = alteracoes.rankingLiberado;
     if (typeof alteracoes.competicaoEncerrada === 'boolean') cfg.competicaoEncerrada = alteracoes.competicaoEncerrada;
     salvarConfig(cfg);
     if (antes.competicaoEncerrada !== cfg.competicaoEncerrada) {
@@ -709,18 +788,43 @@
     if (antes.podioLiberado !== cfg.podioLiberado) {
       registrarLog('sistema', cfg.podioLiberado ? 'Divulgação do pódio liberada na página inicial.' : 'Divulgação do pódio ocultada na página inicial.');
     }
-    if (antes.rankingLiberado !== cfg.rankingLiberado) {
-      registrarLog('sistema', cfg.rankingLiberado ? 'Ranking total liberado para o público.' : 'Ranking total bloqueado para o público.');
-    }
+    commitServidor();
     return cfg;
   }
+
+  /* ------------------------- WhatsApp ------------------------- */
+
+  function incorporarRespostaWhatsapp(resp) {
+    if (!resp) return;
+    if (typeof resp.revisao === 'number') guardarRevisaoLocal(resp.revisao);
+    if (resp.whatsapp) {
+      const cfg = obterConfig();
+      cfg.whatsapp = Object.assign({}, cfg.whatsapp, resp.whatsapp);
+      gravar(CHAVE.config, cfg);
+    }
+  }
+
+  async function configurarWhatsapp(dados) {
+    if (!modoServidor) throw new Error('Disponível apenas com o servidor local ligado.');
+    const resp = await requisicaoAsync('POST', '/whatsapp', dados || {}, true);
+    incorporarRespostaWhatsapp(resp);
+    return resp;
+  }
+
+  async function testarWhatsapp() {
+    if (!modoServidor) throw new Error('Disponível apenas com o servidor local ligado.');
+    const resp = await requisicaoAsync('POST', '/whatsapp/teste', {}, true);
+    incorporarRespostaWhatsapp(resp);
+    return resp;
+  }
+
+  /* ------------------------- estatísticas ------------------------- */
 
   function estatisticas() {
     const participantes = ler(CHAVE.participantes, []);
     const ativos = participantes.filter(p => p.ativo);
     const cfg = obterConfig();
     const historico = ler(CHAVE.lancamentos, []);
-    const transferencias = ler(CHAVE.transferencias, []);
     return {
       totalParticipantes: participantes.length,
       ativos: ativos.length,
@@ -729,8 +833,6 @@
       inativos: participantes.length - ativos.length,
       pontosEmCirculacao: ativos.reduce((soma, p) => soma + p.pontos, 0),
       lancamentos: historico.filter(l => l.tipo === 'jogo' || l.tipo === 'ajuste').length,
-      transferencias: transferencias.length,
-      transferenciasPendentes: transferencias.filter(t => t.status === 'pendente').length,
       jogos: listarJogos().length,
       competicaoEncerrada: !!cfg.competicaoEncerrada
     };
@@ -745,7 +847,6 @@
       config: obterConfig(),
       participantes: ler(CHAVE.participantes, []),
       lancamentos: ler(CHAVE.lancamentos, []),
-      transferencias: ler(CHAVE.transferencias, []),
       jogos: listarJogos()
     };
   }
@@ -753,25 +854,27 @@
   function importarBackup(dados) {
     exigirAdmin();
     if (!dados || !Array.isArray(dados.participantes) || !dados.config) throw new Error('Arquivo de backup inválido.');
-    gravar(CHAVE.config, Object.assign(configPadrao(), dados.config));
+    const cfg = Object.assign(configPadrao(), dados.config);
+    gravar(CHAVE.config, cfg);
     gravar(CHAVE.participantes, dados.participantes);
     gravar(CHAVE.lancamentos, Array.isArray(dados.lancamentos) ? dados.lancamentos : []);
-    gravar(CHAVE.transferencias, Array.isArray(dados.transferencias) ? dados.transferencias : []);
     if (Array.isArray(dados.jogos)) gravar(CHAVE.jogos, dados.jogos);
     else { try { global.localStorage.removeItem(CHAVE.jogos); } catch (e) { /* ignora */ } }
     global.localStorage.setItem(CHAVE.instalado, new Date().toISOString());
+    commitServidor();
   }
 
   function restaurarInicial() {
     exigirAdmin();
     gravar(CHAVE.participantes, sementeParticipantes());
     gravar(CHAVE.lancamentos, []);
-    gravar(CHAVE.transferencias, []);
     try { global.localStorage.removeItem(CHAVE.jogos); } catch (e) { /* ignora */ }
     const cfg = configPadrao();
     const atual = obterConfig();
-    cfg.senha = atual.senha;
+    if (atual.senha) cfg.senha = atual.senha;
+    cfg.whatsapp = atual.whatsapp || cfg.whatsapp;
     gravar(CHAVE.config, cfg);
+    commitServidor();
   }
 
   /* ------------------------- exposição ------------------------- */
@@ -781,13 +884,14 @@
   global.Store = {
     CATEGORIAS,
     iniciar,
-    temSenha, verificarSenha, entrar, sair, definirSenha, sessaoAtiva, exigirAdmin,
+    temSenha, entrar, sair, definirSenha, sessaoAtiva, exigirAdmin,
     listarParticipantes, buscarParticipante, adicionarParticipante, editarParticipante, definirAtivo,
     listarHistorico, existeAssinatura, registrarEvento, ajustarPontos,
-    taxaDaCategoria, calcularTransferencia, listarTransferencias, criarTransferencia, decidirTransferencia, cancelarTransferencia, realizarTransferencia,
     listarJogos, buscarJogo, adicionarJogo, removerJogo, restaurarJogos,
     listarRanking, gruposEmpate, definirDesempate,
     obterConfig, atualizarConfig, estatisticas,
-    exportarBackup, importarBackup, restaurarInicial, registrarLog
+    exportarBackup, importarBackup, restaurarInicial, registrarLog,
+    configurarWhatsapp, testarWhatsapp,
+    modo: () => (modoServidor ? 'servidor' : 'local'), aoAtualizar
   };
 })(typeof window !== 'undefined' ? window : globalThis);

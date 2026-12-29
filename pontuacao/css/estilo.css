@@ -84,14 +84,6 @@ a { color: var(--ciano); }
 
 .oculto { display: none !important; }
 
-.sr-apenas {
-  position: absolute;
-  width: 1px; height: 1px;
-  padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0);
-  white-space: nowrap; border: 0;
-}
-
 /* ------------------------------ faixas ------------------------------ */
 
 .faixa {
@@ -434,6 +426,9 @@ input[type='text'],
 input[type='search'],
 input[type='number'],
 input[type='password'],
+input[type='tel'],
+input[type='date'],
+input[type='time'],
 select,
 textarea {
   width: 100%;
@@ -447,6 +442,18 @@ textarea {
 }
 
 textarea { min-height: 84px; resize: vertical; }
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  font-size: 14px;
+  color: var(--texto);
+  cursor: pointer;
+}
+
+.check input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--rosa); cursor: pointer; }
 
 select {
   appearance: none;
@@ -498,21 +505,6 @@ select {
 }
 
 .chips--compacto { max-height: 170px; }
-
-/* ------------------------------ cálculo de transferência ------------------------------ */
-
-.calculo {
-  display: grid;
-  gap: 6px;
-  padding: 16px;
-  border: 1px dashed rgba(255, 255, 255, 0.22);
-  border-radius: 14px;
-  background: var(--superficie-2);
-}
-
-.calculo__linha { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--texto-suave); }
-.calculo__linha strong { color: #fff; }
-.calculo__total { font-family: var(--display); font-size: 22px; color: var(--amarelo); }
 
 /* ------------------------------ jogos ------------------------------ */
 
@@ -715,9 +707,9 @@ select {
   z-index: 4;
 }
 
-/* ------------------------------ nomes com glitch ------------------------------ */
+/* ------------------------------ ranking público (página inicial) ------------------------------ */
 
-.lista-censurada { display: flex; flex-direction: column; }
+.lista-publica { display: flex; flex-direction: column; }
 
 .linha-publica {
   display: flex;
@@ -730,14 +722,13 @@ select {
 
 .linha-publica:last-child { border-bottom: 0; }
 
-.nome-glitch {
-  display: inline-block;
+.linha-publica__nome {
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: #fff;
-  text-shadow: 2px 0 var(--rosa), -2px 0 var(--ciano);
-  animation: falha 3.4s infinite steps(1);
 }
+
+.linha-publica--top .linha-publica__nome { color: var(--amarelo); }
 
 .linha-publica__pontos {
   font-family: var(--display);
@@ -834,13 +825,6 @@ select {
 @keyframes pop { 0% { transform: scale(0.86); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
 @keyframes cair { to { transform: translateY(340px) rotate(540deg); opacity: 0; } }
 
-@keyframes falha {
-  0%, 91%, 100% { opacity: 1; transform: none; }
-  92% { opacity: 0.55; transform: translateX(-2px) skewX(5deg); }
-  94% { opacity: 1; transform: translateX(3px); }
-  96% { opacity: 0.7; transform: translateX(-1px) skewX(-3deg); }
-}
-
 /* ------------------------------ responsivo ------------------------------ */
 
 @media (max-width: 880px) {
@@ -882,7 +866,6 @@ select {
   .item-lista > div[style*='flex'] { width: 100%; }
   .item-lista > .btn { width: 100%; }
   .bloco__topo { gap: 8px; }
-  .calculo__linha { font-size: 13px; }
   .abas { gap: 4px; }
   .aba { padding: 8px 12px; font-size: 10px; }
   .toasts { right: 8px; bottom: 8px; width: calc(100vw - 16px); }

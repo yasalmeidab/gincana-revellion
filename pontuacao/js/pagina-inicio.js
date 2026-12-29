@@ -25,34 +25,26 @@
     ).join('');
   }
 
-  /* ------------------------------ ranking censurado ------------------------------ */
+  /* ------------------------------ ranking público ------------------------------ */
 
   function montarRankingPublico() {
     const ranking = Store.listarRanking().slice(0, 8);
     const alvo = document.getElementById('ranking-publico');
     const nota = document.getElementById('ranking-nota');
-    const cfg = Store.obterConfig();
 
-    if (nota) {
-      nota.textContent = cfg.rankingLiberado
-        ? 'Ranking total liberado pelo administrador · nomes protegidos nesta página'
-        : 'Ranking total aguardando liberação do administrador';
-    }
+    if (nota) nota.textContent = 'Classificação atualizada ao vivo';
 
     if (!ranking.length) {
       alvo.innerHTML = '<p class="tabela__vazio">Nenhum participante ativo no momento.</p>';
       return;
     }
 
-    alvo.innerHTML = ranking.map(p =>
-      '<div class="linha-publica">' +
-        '<span class="nome-glitch" data-nome="' + UI.esc(p.nome) + '" aria-hidden="true">' + UI.esc(p.nome) + '</span>' +
-        '<span class="sr-apenas">Nome protegido até a revelação do pódio</span>' +
+    alvo.innerHTML = ranking.map((p, indice) =>
+      '<div class="linha-publica' + (indice < 3 ? ' linha-publica--top' : '') + '">' +
+        '<span class="linha-publica__nome">' + UI.esc(p.nome) + '</span>' +
         '<span class="linha-publica__pontos">' + UI.pontos(p.pontos) + ' pts</span>' +
       '</div>'
     ).join('');
-
-    alvo.querySelectorAll('.nome-glitch').forEach(UI.aplicarGlitch);
   }
 
   /* ------------------------------ pódio ------------------------------ */
@@ -68,6 +60,7 @@
 
     if (!cfg.podioLiberado) {
       botao.disabled = true;
+      botao.textContent = 'Revelar pódio';
       dica.textContent = 'O administrador ainda não liberou a divulgação do pódio.';
       status.textContent = 'Aguardando liberação';
       return;
@@ -75,16 +68,16 @@
 
     if (!ranking.length) {
       botao.disabled = true;
+      botao.textContent = 'Revelar pódio';
       dica.textContent = 'Ainda não há participantes com pontuação para revelar.';
       status.textContent = 'Sem dados';
       return;
     }
 
     botao.disabled = false;
+    botao.textContent = estadoPodio.revelado ? 'Revelar novamente' : 'Revelar pódio';
     dica.textContent = 'A revelação acontece do 3º para o 1º lugar.';
-    status.textContent = 'Pódio liberado';
-
-    botao.addEventListener('click', revelarPodio);
+    status.textContent = estadoPodio.revelado ? 'Pódio revelado' : 'Pódio liberado';
   }
 
   async function revelarPodio() {
@@ -136,7 +129,16 @@
 
   /* ------------------------------ início ------------------------------ */
 
-  montarNumeros();
-  montarRankingPublico();
-  prepararPodio();
+  function atualizarTela() {
+    montarNumeros();
+    montarRankingPublico();
+    prepararPodio();
+  }
+
+  document.getElementById('btn-podio').addEventListener('click', revelarPodio);
+  Store.aoAtualizar(() => {
+    if (!estadoPodio.revelando) atualizarTela();
+  });
+
+  atualizarTela();
 })();
