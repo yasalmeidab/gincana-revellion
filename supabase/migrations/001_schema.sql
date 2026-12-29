@@ -1117,7 +1117,7 @@ declare
   v_total int := 0;
 begin
   perform public.exigir_admin();
-  delete from public.jogos;
+  delete from public.jogos where id is not null;
   insert into public.jogos (id, nome, icone, formulario, resumo, regras, config, personalizado, ordem)
   select
     x->>'id', x->>'nome', coalesce(x->>'icone', '🎯'), coalesce(x->>'formulario', 'colocacao'),
@@ -1454,9 +1454,9 @@ begin
     v_jogos := public.jogos_padrao();
   end if;
 
-  delete from public.lancamentos;
-  delete from public.participantes;
-  delete from public.jogos;
+  delete from public.lancamentos where id is not null;
+  delete from public.participantes where id is not null;
+  delete from public.jogos where id is not null;
 
   for v_item in select value from jsonb_array_elements(p_dados->'participantes') loop
     v_id := v_item->>'id';
@@ -1596,9 +1596,9 @@ set search_path = public
 as $$
 begin
   perform public.exigir_admin();
-  delete from public.lancamentos;
-  delete from public.participantes;
-  delete from public.jogos;
+  delete from public.lancamentos where id is not null;
+  delete from public.participantes where id is not null;
+  delete from public.jogos where id is not null;
   insert into public.participantes (id, nome, categoria, pontos, ativo)
   select x->>'id', x->>'nome', x->>'categoria', 0, true
   from jsonb_array_elements(public.participantes_padrao()) as x;
