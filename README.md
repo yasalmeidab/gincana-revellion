@@ -258,6 +258,17 @@ As ações administrativas importantes deverão ser registradas com data, horár
 
 No primeiro acesso com o servidor local, o painel pede para criar a palavra-chave administrativa.
 
+### Esqueci a palavra-chave administrativa
+
+A palavra-chave é guardada apenas como hash (não é possível "ver" a atual). Para redefinir, com acesso ao computador do servidor:
+
+1. Feche a janela preta do servidor (`iniciar-servidor.bat`).
+2. Dê duplo clique em **`redefinir-senha.bat`**.
+3. Digite a nova palavra-chave (mínimo 6 caracteres) ou pressione **Enter** para usar `backinblack`.
+4. Abra o servidor novamente e entre no painel com a nova palavra-chave.
+
+Pelo Prompt de Comando: `py servidor.py --redefinir-senha "novasenha"` (ou `py servidor.py --redefinir-senha`, sem valor, para digitar duas vezes com confirmação). A redefinição não apaga pontos, participantes, brincadeiras nem configurações do WhatsApp.
+
 ---
 
 ## 7. Ranking

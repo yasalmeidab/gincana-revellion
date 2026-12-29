@@ -21,6 +21,7 @@ Requisitos: Python 3.9+ (somente biblioteca padrão).
 import argparse
 import base64
 import copy
+import getpass
 import hashlib
 import hmac
 import json
@@ -1138,6 +1139,44 @@ def imprimir_cabecalho(porta, cfg):
         log(linha)
 
 
+def servidor_local_ativo(porta):
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:" + str(porta) + "/api/estado", timeout=1.0) as resposta:
+            return resposta.status == 200
+    except Exception:
+        return False
+
+
+def redefinir_senha_cli(args, nova_senha):
+    if servidor_local_ativo(args.porta):
+        log_erro("O servidor da Gincana Revellion parece estar aberto na porta " + str(args.porta) + ".")
+        log_erro("Feche a janela preta do servidor (iniciar-servidor.bat) e rode a redefinição de novo.")
+        return 1
+    if not nova_senha:
+        try:
+            nova_senha = getpass.getpass("Nova palavra-chave (mínimo 6 caracteres): ")
+            confirmacao = getpass.getpass("Repita a nova palavra-chave: ")
+        except (EOFError, KeyboardInterrupt):
+            log("")
+            return 1
+        if nova_senha != confirmacao:
+            log_erro("As palavras-chave digitadas não são iguais.")
+            return 1
+    nova_senha = str(nova_senha)
+    if len(nova_senha) < 6:
+        log_erro("A palavra-chave deve ter pelo menos 6 caracteres.")
+        return 1
+    with TRAVA:
+        carregar_ou_criar_estado()
+        ESTADO["config"]["senha"] = criar_credencial(nova_senha)
+        SESSOES.clear()
+        marcar_revisao()
+        salvar_estado()
+    log("Palavra-chave do administrador redefinida com sucesso.")
+    log("Abra o servidor (iniciar-servidor.bat) e entre no painel com a nova palavra-chave.")
+    return 0
+
+
 def principal():
     global ARQUIVO_DADOS, VERBOSO
 
@@ -1148,6 +1187,8 @@ def principal():
                         help="Endereço de escuta (padrão: 0.0.0.0, toda a rede local)")
     parser.add_argument("--dados", default=os.environ.get("REVELLION_DADOS") or str(PASTA_DADOS_PADRAO),
                         help="Pasta onde fica o arquivo dados.json (padrão: ./dados)")
+    parser.add_argument("--redefinir-senha", nargs="?", const="", default=None, metavar="NOVA_SENHA",
+                        help="Redefine a palavra-chave do administrador e sai (sem valor, pergunta no terminal)")
     args = parser.parse_args()
 
     for fluxo in (sys.stdout, sys.stderr):
@@ -1166,6 +1207,9 @@ def principal():
         pasta_dados = (Path.cwd() / pasta_dados).resolve()
     pasta_dados.mkdir(parents=True, exist_ok=True)
     ARQUIVO_DADOS = pasta_dados / "dados.json"
+
+    if args.redefinir_senha is not None:
+        return redefinir_senha_cli(args, args.redefinir_senha)
 
     with TRAVA:
         carregar_ou_criar_estado()
